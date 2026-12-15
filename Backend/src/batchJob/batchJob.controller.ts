@@ -11,7 +11,7 @@ import {
 import type {
   createBatchControllerBody,
   deleteImageControllerBody,
-  getAllBatchesControllerQuerys,
+  getAllBatchesControllerQueries,
 } from "./batchJob.types.ts";
 import {
   createBatchService,
@@ -140,7 +140,7 @@ export async function createBatchJobController(
 }
 
 export async function getAllBatchesController(
-  req: Request<{}, {}, {}, getAllBatchesControllerQuerys>,
+  req: Request<{}, {}, {}, getAllBatchesControllerQueries>,
   res: Response<APIResponse>,
 ) {
   try {
