@@ -21,14 +21,13 @@ const IMAGE_FIXTURE_PATH = path.join(
 );
 const MULTIPART_BOUNDARY = "----benchmarkBoundary";
 
-// Points at benchmark.job-routes.ts, NOT src/job/job.routes.ts - same
-// controllers run either way, this path just skips jobCreationRateLimiter.
+// Uses the benchmark routes, which skip the normal job creation rate limiter.
 const TARGET: Record<
   "email" | "ai",
   { path: string; body: (since: Date) => Record<string, unknown> }
 > = {
   email: {
-    path: "/api/benchmark-job/sendMail",
+    path: "/api/benchmark/sendMail",
     body: (since) => ({
       to: "loadtest@queueforge.test",
       prompt: "Benchmark load test prompt for throughput measurement.",
@@ -37,7 +36,7 @@ const TARGET: Record<
     }),
   },
   ai: {
-    path: "/api/benchmark-job/aiReponse",
+    path: "/api/benchmark/aiResponse",
     body: (since) => ({
       prompt: "Benchmark load test prompt for throughput measurement.",
       idempotency_key: `bench-${since.getTime()}-[<id>]`,
@@ -80,7 +79,7 @@ export async function runBenchmark(
   const result =
     jobType === "image"
       ? await autocannon({
-          url: `${BASE_URL}/api/benchmark-job/imageProcessing`,
+          url: `${BASE_URL}/api/benchmark/imageProcessing`,
           method: "POST",
           connections,
           duration: durationSec,
@@ -135,7 +134,7 @@ async function resolveImageStep(
   steps: BatchStep[],
   cookie: string,
 ): Promise<BatchStep[]> {
-  const res = await fetch(`${BASE_URL}/api/benchmark-batch-job/uploadImage`, {
+  const res = await fetch(`${BASE_URL}/api/batchJob/uploadImage`, {
     method: "POST",
     headers: {
       "content-type": `multipart/form-data; boundary=${MULTIPART_BOUNDARY}`,
@@ -170,7 +169,7 @@ export async function runBatchBenchmark(
   const steps = await resolveImageStep(BENCHMARK_STEPS, cookie);
 
   const result = await autocannon({
-    url: `${BASE_URL}/api/benchmark-batch-job/createBatchJob`,
+    url: `${BASE_URL}/api/benchmark/createBatchJob`,
     method: "POST",
     connections,
     duration: durationSec,
