@@ -39,7 +39,7 @@ benchmarkRouter.post(
 );
 
 benchmarkRouter.post(
-  "/aiReponse",
+  "/aiResponse",
   userAuthValidator,
   createAiResponseJobValidator,
   createAiResponseJobController,
