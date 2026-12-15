@@ -54,7 +54,7 @@ imageEvents.on("completed", async ({ jobId }) => {
   await publishImageEvent({
     jobId,
     status: EventStatus.completed,
-    message: "Image proccessed successfully.",
+    message: "Image processed successfully.",
   });
 });
 
@@ -62,6 +62,6 @@ imageEvents.on("failed", async ({ jobId }) => {
   await publishImageEvent({
     jobId,
     status: EventStatus.failed,
-    message: "Failed to proccess image.",
+    message: "Failed to process image.",
   });
 });
