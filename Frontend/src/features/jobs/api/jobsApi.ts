@@ -37,10 +37,10 @@ export const jobsApi = {
     return response.data;
   },
 
-  // Create AI Job (exact route spelling: /aiReponse)
+  // Create AI Job
   createAiJob: async (payload: CreateAiJobPayload) => {
     const response = await apiClient.post<APIResponse>(
-      "/api/job/aiReponse",
+      "/api/job/aiResponse",
       payload,
     );
     return response.data;
