@@ -172,12 +172,13 @@ export async function setBatchStatusActiveService({
 export async function setBatchStatusFailedService({
   dbJobId,
   batchId,
-  isLastStep,
+  isFinalFailure,
   error,
 }: setBatchStatusFailedParam) {
   try {
     await JobRepo.setStatusFailed(dbJobId, error);
-    if (isLastStep && batchId) {
+    // A final failure in any step fails the whole batch.
+    if (isFinalFailure && batchId) {
       await BatchJobRepo.setStatusFailed(batchId);
     }
   } catch (error) {
