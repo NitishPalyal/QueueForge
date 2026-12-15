@@ -68,7 +68,7 @@ describe("getMe controller", () => {
 
 // LOGIN CONTROLLER TESTS //
 describe("loginController", () => {
-  // TEST FOR LOGIN SUCESSFULLY //
+  // TEST FOR LOGIN SUCCESSFULLY //
   it("should login user successfully", async () => {
     const req = {
       body: {
