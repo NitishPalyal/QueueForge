@@ -116,7 +116,10 @@ export async function createBatchJobController(
       });
     }
 
-    const batch = await createBatchService({ steps: parsed.data.steps });
+    const batch = await createBatchService({
+      userId: req.user.id,
+      steps: parsed.data.steps,
+    });
 
     return res.status(201).json({
       success: true,
@@ -145,7 +148,7 @@ export async function getAllBatchesController(
     const limit = Number(req.query.limit ?? 50);
 
     const { batches, totalBatches, hasNextPage, hasPreviousPage } =
-      await getAllBatchesService({ page, limit });
+      await getAllBatchesService({ userId: req.user.id, page, limit });
 
     if (!batches || batches.length === 0) {
       return res.status(404).json({
@@ -192,7 +195,7 @@ export async function getBatchJobsByIdController(
       });
     }
 
-    const batchjobs = await getBatchJobsService(id);
+    const batchjobs = await getBatchJobsService(id, req.user.id);
 
     if (!batchjobs || batchjobs.length === 0) {
       return res.status(404).json({
@@ -233,7 +236,7 @@ export async function deleteBatchByIdController(
       });
     }
 
-    const isBatchExist = await getBatchService(id);
+    const isBatchExist = await getBatchService(id, req.user.id);
 
     if (!isBatchExist) {
       return res.status(404).json({
@@ -242,7 +245,7 @@ export async function deleteBatchByIdController(
       });
     }
 
-    await deleteBatchService(id);
+    await deleteBatchService(id, req.user.id);
 
     return res.status(200).json({
       success: true,

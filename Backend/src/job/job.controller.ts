@@ -46,6 +46,7 @@ export async function createEmailJobController(
     }
 
     const job = await createMailJobService({
+      userId: req.user.id,
       to,
       prompt,
       idempotency_key,
@@ -96,6 +97,7 @@ export async function createAiResponseJobController(
     }
 
     const job = await createAiResponseJobService({
+      userId: req.user.id,
       prompt,
       idempotency_key,
       priority,
@@ -188,6 +190,7 @@ export async function createImageProcessingJobController(
     });
 
     const job = await createImageProcessingJobService({
+      userId: req.user.id,
       uploadedImageKey,
       idempotency_key,
       priority,
@@ -236,6 +239,7 @@ export async function getAllJobsController(
 
     const { jobs, totalJobs, hasNextPage, hasPreviousPage } =
       await getAllJobsService({
+        userId: req.user.id,
         limit,
         page,
       });
@@ -283,6 +287,7 @@ export async function retryJobByQueueAndIdController(
     }
 
     const retriedJob = await retryJobService({
+      userId: req.user.id,
       jobId: id,
       queueName: queue,
     });
@@ -319,7 +324,7 @@ export async function getJobByIdController(
       });
     }
 
-    const job = await getJobService(id);
+    const job = await getJobService(id, req.user.id);
 
     if (!job) {
       return res.status(404).json({
@@ -388,7 +393,7 @@ export async function deleteJobByQueueAndIdController(
       });
     }
 
-    const job = await getJobService(id);
+    const job = await getJobService(id, req.user.id);
 
     if (!job) {
       return res.status(404).json({
@@ -444,7 +449,7 @@ export async function getJobStatusByIdController(
         message: "Job id is required.",
       });
     }
-    const job = await getJobService(id);
+    const job = await getJobService(id, req.user.id);
 
     if (!job) {
       return res.status(404).json({
@@ -483,7 +488,7 @@ export async function getAllJobsByStatusController(
         message: "Job status is required.",
       });
     }
-    const jobs = await getAllStatusJobsService(status);
+    const jobs = await getAllStatusJobsService(status, req.user.id);
 
     if (!jobs) {
       return res.status(404).json({
@@ -522,7 +527,7 @@ export async function getAllJobsByQueueController(
         message: "Queue name is required.",
       });
     }
-    const jobs = await getAllQueueJobsService(queue);
+    const jobs = await getAllQueueJobsService(queue, req.user.id);
 
     if (!jobs) {
       return res.status(404).json({
@@ -562,7 +567,7 @@ export async function getAllJobsByQueueAndStatusController(
         message: "Queue name and status are required.",
       });
     }
-    const jobs = await getAllQueueStatusJobsService(queue, status);
+    const jobs = await getAllQueueStatusJobsService(queue, status, req.user.id);
 
     if (!jobs) {
       return res.status(404).json({

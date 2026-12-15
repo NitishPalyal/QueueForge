@@ -2,22 +2,24 @@ import { prisma } from "../config/config.database.ts";
 import { Status } from "../../generated/prisma/client.ts";
 import type { BatchCreateInput } from "../../generated/prisma/models.ts";
 
-export async function findAll(limit: number, skip: number) {
+export async function findAll(userId: string, limit: number, skip: number) {
+  const where = { userId };
   const [batches, totalBatches] = await Promise.all([
     prisma.batch.findMany({
+      where,
       skip,
       take: limit,
       orderBy: { createdAt: "desc" },
     }),
-    prisma.batch.count(),
+    prisma.batch.count({ where }),
   ]);
 
   return { batches, totalBatches };
 }
 
-export async function findById(id: string) {
+export async function findById(id: string, userId: string) {
   return await prisma.batch.findUnique({
-    where: { id },
+    where: { id, userId },
   });
 }
 
@@ -27,9 +29,9 @@ export async function create(data: BatchCreateInput) {
   });
 }
 
-export async function deleteBatch(id: string) {
-  await prisma.batch.delete({
-    where: { id },
+export async function deleteBatch(id: string, userId: string) {
+  await prisma.batch.deleteMany({
+    where: { id, userId },
   });
 }
 

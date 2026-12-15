@@ -30,6 +30,7 @@ import { addJobInAiQueueService } from "../queues/ai/ai.service.ts";
 import { addJobInImageQueueService } from "../queues/image/image.service.ts";
 
 export async function createMailJobService({
+  userId,
   to,
   prompt,
   idempotency_key,
@@ -44,6 +45,7 @@ export async function createMailJobService({
     const normalizedPriority = normalizeJobPriority(priority);
 
     const input: CreateMailJobRepositoryInput = {
+      user: { connect: { id: userId } },
       type: "mail",
       queue_name: "mailQueue",
       payload,
@@ -60,6 +62,7 @@ export async function createMailJobService({
 }
 
 export async function createAiResponseJobService({
+  userId,
   prompt,
   idempotency_key,
   priority,
@@ -72,6 +75,7 @@ export async function createAiResponseJobService({
     const normalizedPriority = normalizeJobPriority(priority);
 
     const input: CreateAiResponseJobRepositoryInput = {
+      user: { connect: { id: userId } },
       type: "ai",
       queue_name: "aiQueue",
       payload,
@@ -88,6 +92,7 @@ export async function createAiResponseJobService({
 }
 
 export async function createImageProcessingJobService({
+  userId,
   uploadedImageKey,
   idempotency_key,
   priority,
@@ -100,6 +105,7 @@ export async function createImageProcessingJobService({
     const normalizedPriority = normalizeJobPriority(priority);
 
     const input: CreateImageProcessingJobRepositoryInput = {
+      user: { connect: { id: userId } },
       type: "image",
       queue_name: "imageQueue",
       payload,
@@ -120,10 +126,10 @@ export async function createImageProcessingJobService({
   }
 }
 
-export async function getJobService(id: string): Promise<Job> {
+export async function getJobService(id: string, userId: string): Promise<Job> {
   try {
     const job = await jobRepo.findById(id);
-    if (!job) {
+    if (!job || job.userId !== userId) {
       throw new Error(`Job not found: ${id}`);
     }
     return job;
@@ -134,12 +140,13 @@ export async function getJobService(id: string): Promise<Job> {
 }
 
 export async function getAllJobsService({
+  userId,
   limit,
   page,
 }: getAllJobsServiceParams) {
   try {
     const skip = (page - 1) * limit;
-    const { jobs, totalJobs } = await jobRepo.findAll(limit, skip);
+    const { jobs, totalJobs } = await jobRepo.findAll(userId, limit, skip);
     const totalPages = Math.ceil(totalJobs / limit);
 
     const hasNextPage = page < totalPages;
@@ -184,9 +191,9 @@ export async function deleteJobService({
   }
 }
 
-export async function getAllQueueJobsService(queue: string) {
+export async function getAllQueueJobsService(queue: string, userId: string) {
   try {
-    const jobs = await jobRepo.findByQueueName(queue);
+    const jobs = await jobRepo.findByQueueName(queue, userId);
     return jobs;
   } catch (error) {
     logger.error("Error in getAllQueueJobsService", "job.service", error);
@@ -194,9 +201,9 @@ export async function getAllQueueJobsService(queue: string) {
   }
 }
 
-export async function getAllStatusJobsService(status: Status) {
+export async function getAllStatusJobsService(status: Status, userId: string) {
   try {
-    const jobs = await jobRepo.findByStatus(status);
+    const jobs = await jobRepo.findByStatus(status, userId);
     return jobs;
   } catch (error) {
     logger.error("Error in getAllStatusJobsService", "job.service", error);
@@ -207,9 +214,10 @@ export async function getAllStatusJobsService(status: Status) {
 export async function getAllQueueStatusJobsService(
   queue: string,
   status: Status,
+  userId: string,
 ) {
   try {
-    const jobs = await jobRepo.findByQueueNameAndStatus(queue, status);
+    const jobs = await jobRepo.findByQueueNameAndStatus(queue, status, userId);
     return jobs;
   } catch (error) {
     logger.error("Error in getAllQueueStatusJobsService", "job.service", error);
@@ -220,11 +228,12 @@ export async function getAllQueueStatusJobsService(
 export async function retryJobService({
   jobId,
   queueName,
+  userId,
 }: RetryJobServiceParams): Promise<Job> {
   try {
     const job = await jobRepo.findById(jobId);
 
-    if (!job) {
+    if (!job || job.userId !== userId) {
       throw new Error(`Job not found: ${jobId}`);
     }
 

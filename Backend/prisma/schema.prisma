@@ -39,7 +39,10 @@ model Job {
   stepOrder       Int?      @map("step_order")
   batchId         String?   @map("batch_id") @db.Uuid
   batch           Batch?    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  userId          String?   @map("user_id")
+  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  @@index([userId, createdAt(sort: Desc)])
   @@index([batchId])
   @@index([status])
   @@index([queue_name])
@@ -56,8 +59,11 @@ model Batch {
   payload     Json      @db.JsonB
   createdAt   DateTime  @default(now()) @map("created_at")
   completedAt DateTime? @map("completed_at")
+  userId      String?   @map("user_id")
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   jobs        Job[]
 
+  @@index([userId, createdAt(sort: Desc)])
   @@index([status])
   @@map("batches")
 }
@@ -68,6 +74,8 @@ model User {
   email     String   @unique @db.VarChar(255)
   password  String   @db.VarChar(255)
   createdAt DateTime @default(now()) @map("created_at")
+  jobs      Job[]
+  batches   Batch[]
 
   @@map("users")
 }

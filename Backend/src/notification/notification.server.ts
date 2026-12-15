@@ -1,14 +1,24 @@
-import { getIO } from "../sockets/sockets.server.ts";
+import { getIO, getUserRoom } from "../sockets/sockets.server.ts";
 import { subscriber } from "./notification.subscriber.ts";
 import { logger } from "../shared/logger.ts";
+import * as jobRepo from "../job/job.repository.ts";
 
 export async function startNotificationSubscriber() {
   await subscriber.subscribe("job-events");
 
-  subscriber.on("message", (_, message) => {
-    const event = JSON.parse(message);
+  subscriber.on("message", async (_, message) => {
+    try {
+      const event = JSON.parse(message);
+      if (typeof event.jobId !== "string") {
+        return;
+      }
 
-    // Broadcast to every connected client
-    getIO().emit("job-update", event);
+      const userId = await jobRepo.findUserIdById(event.jobId);
+      if (userId) {
+        getIO().to(getUserRoom(userId)).emit("job-update", event);
+      }
+    } catch (error) {
+      logger.error("Failed to send job update", "notification.server", error);
+    }
   });
 }

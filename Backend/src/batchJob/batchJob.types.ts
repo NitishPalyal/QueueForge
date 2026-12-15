@@ -33,6 +33,7 @@ export interface toFlowJobParam {
 }
 
 export interface createBatchParam {
+  userId: string;
   steps: Step[];
 }
 
@@ -58,6 +59,7 @@ export interface getAllBatchesControllerQuerys {
 }
 
 export interface getAllBatchesServiceParams {
+  userId: string;
   page: number;
   limit: number;
 }

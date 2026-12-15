@@ -47,6 +47,7 @@ describe("critical backend job controllers", () => {
   // TEST FOR CREATING AN IMAGE JOB WHEN REQUIRED HEADERS AND FILE ARE PRESENT //
   it("creates an image job when required headers and file are present", async () => {
     const req = {
+      user: { id: "user-123" },
       get: vi.fn((header: string) => {
         if (header === "idempotency_key") return "image-job-key-123";
         if (header === "priority") return "5";
@@ -80,6 +81,7 @@ describe("critical backend job controllers", () => {
     });
 
     expect(createImageProcessingJobService).toHaveBeenCalledWith({
+      userId: "user-123",
       uploadedImageKey: "uploaded-image-key",
       idempotency_key: "image-job-key-123",
       priority: 5,
@@ -161,6 +163,7 @@ describe("critical backend job controllers", () => {
   // TEST FOR CREATING AN EMAIL JOB AND ENQUEUING THE DOWNSTREAM AI STEP //
   it("creates an email job and enqueues the downstream AI step", async () => {
     const req = {
+      user: { id: "user-123" },
       body: {
         to: "user@example.com",
         prompt: "Draft a clean quarterly summary for the team.",
@@ -183,6 +186,7 @@ describe("critical backend job controllers", () => {
     await createEmailJobController(req, res);
 
     expect(createMailJobService).toHaveBeenCalledWith({
+      userId: "user-123",
       to: "user@example.com",
       prompt: "Draft a clean quarterly summary for the team.",
       idempotency_key: "mail-job-key-123",

@@ -8,9 +8,11 @@ import { Status } from "../../generated/prisma/client.ts";
 import type { JobCreateInput } from "../../generated/prisma/models.ts";
 // Prisma namespace gives you auto-generated input types like UserCreateInput
 
-export async function findAll(limit: number, skip: number) {
+export async function findAll(userId: string, limit: number, skip: number) {
+  const where = { userId };
   const [jobs, totalJobs] = await Promise.all([
     prisma.job.findMany({
+      where,
       skip,
       take: limit,
       select: {
@@ -28,7 +30,7 @@ export async function findAll(limit: number, skip: number) {
       },
     }),
 
-    prisma.job.count(),
+    prisma.job.count({ where }),
   ]);
 
   return { jobs, totalJobs };
@@ -39,22 +41,29 @@ export async function findById(id: string) {
     where: { id },
   });
 }
+export async function findUserIdById(id: string) {
+  const job = await prisma.job.findUnique({
+    where: { id },
+    select: { userId: true },
+  });
+  return job?.userId ?? null;
+}
 export async function findByBatch(batchId: string) {
   return await prisma.job.findMany({
     where: { batchId },
   });
 }
 
-export async function findByQueueName(queue_name: string) {
+export async function findByQueueName(queue_name: string, userId: string) {
   return await prisma.job.findMany({
-    where: { queue_name },
+    where: { queue_name, userId },
     orderBy: { createdAt: "desc" },
   });
 }
 
-export async function findByStatus(status: Status) {
+export async function findByStatus(status: Status, userId: string) {
   return await prisma.job.findMany({
-    where: { status },
+    where: { status, userId },
     orderBy: { createdAt: "desc" },
   });
 }
@@ -62,9 +71,10 @@ export async function findByStatus(status: Status) {
 export async function findByQueueNameAndStatus(
   queue_name: string,
   status: Status,
+  userId: string,
 ) {
   return await prisma.job.findMany({
-    where: { queue_name, status },
+    where: { queue_name, status, userId },
     orderBy: { createdAt: "desc" },
   });
 }

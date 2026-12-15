@@ -77,6 +77,7 @@ function buildFlowTreeService({
 }
 
 export async function createBatchService({
+  userId,
   steps,
 }: createBatchParam): Promise<Batch> {
   try {
@@ -85,6 +86,7 @@ export async function createBatchService({
       totalSteps: steps.length,
       status: "pending",
       payload: "null",
+      user: { connect: { id: userId } },
     };
     const batch = await BatchJobRepo.create(data);
 
@@ -95,18 +97,21 @@ export async function createBatchService({
       const job =
         step!.type === "image"
           ? await createImageProcessingJobService({
+              userId,
               idempotency_key: idempotencyKey,
               uploadedImageKey: step!.data.uploadedImageKey,
               priority: 5,
             })
           : step!.type === "mail"
             ? await createMailJobService({
+                userId,
                 idempotency_key: idempotencyKey,
                 prompt: step!.data.prompt,
                 to: step!.data.to,
                 priority: 5,
               })
             : await createAiResponseJobService({
+                userId,
                 idempotency_key: idempotencyKey,
                 prompt: step!.data.prompt,
                 priority: 5,
@@ -181,8 +186,12 @@ export async function setBatchStatusFailedService({
   }
 }
 
-export async function getBatchJobsService(batchId: string): Promise<Job[]> {
+export async function getBatchJobsService(batchId: string, userId: string): Promise<Job[]> {
   try {
+    const batch = await BatchJobRepo.findById(batchId, userId);
+    if (!batch) {
+      return [];
+    }
     const batchJobs = await JobRepo.findByBatch(batchId);
     return await Promise.all(
       batchJobs.map(async (job) => {
@@ -211,9 +220,9 @@ export async function getBatchJobsService(batchId: string): Promise<Job[]> {
   }
 }
 
-export async function deleteBatchService(batchId: string): Promise<void> {
+export async function deleteBatchService(batchId: string, userId: string): Promise<void> {
   try {
-    const batchJobs = await getBatchJobsService(batchId);
+    const batchJobs = await getBatchJobsService(batchId, userId);
     await Promise.all(
       batchJobs.map(async (job) => {
         if (job.type === "image") {
@@ -226,16 +235,16 @@ export async function deleteBatchService(batchId: string): Promise<void> {
         }
       }),
     );
-    await BatchJobRepo.deleteBatch(batchId);
+    await BatchJobRepo.deleteBatch(batchId, userId);
   } catch (error) {
     logger.error("Error in deleteBatchJobService", "batchJob.service", error);
     throw error;
   }
 }
 
-export async function getBatchService(batchId: string): Promise<boolean> {
+export async function getBatchService(batchId: string, userId: string): Promise<boolean> {
   try {
-    const batch = await BatchJobRepo.findById(batchId);
+    const batch = await BatchJobRepo.findById(batchId, userId);
     return Boolean(batch);
   } catch (error) {
     logger.error("Error in getBatchService", "batchJob.service", error);
@@ -244,12 +253,13 @@ export async function getBatchService(batchId: string): Promise<boolean> {
 }
 
 export async function getAllBatchesService({
+  userId,
   limit,
   page,
 }: getAllBatchesServiceParams) {
   try {
     const skip = (page - 1) * limit;
-    const { batches, totalBatches } = await BatchJobRepo.findAll(limit, skip);
+    const { batches, totalBatches } = await BatchJobRepo.findAll(userId, limit, skip);
     const totalPages = Math.ceil(totalBatches / limit);
 
     const hasNextPage = page < totalPages;

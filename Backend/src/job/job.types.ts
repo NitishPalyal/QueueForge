@@ -48,6 +48,7 @@ export interface CreateAiResponseJobControllerBody {
  * Parameters accepted by createAiResponseJobService.
  */
 export interface CreateAiResponseJobServiceParams {
+  userId: string;
   prompt: string;
   idempotency_key: string;
   priority: JobPriority;
@@ -64,6 +65,7 @@ export interface CreateAiResponseJobPayload extends Prisma.InputJsonObject {
  * Database input used when creating an AI response job record.
  */
 export interface CreateAiResponseJobRepositoryInput {
+  user: { connect: { id: string } };
   type: string;
   queue_name: string;
   payload: CreateAiResponseJobPayload;
@@ -85,6 +87,7 @@ export interface CreateEmailJobControllerBody {
  * Parameters accepted by createMailJobService.
  */
 export interface CreateMailJobServiceParams {
+  userId: string;
   to: string;
   prompt: string;
   idempotency_key: string;
@@ -105,6 +108,7 @@ export interface CreateMailJobPayload extends Prisma.InputJsonObject {
  * Database input used when creating a mail job record.
  */
 export interface CreateMailJobRepositoryInput {
+  user: { connect: { id: string } };
   type: string;
   queue_name: string;
   payload: CreateMailJobPayload;
@@ -124,6 +128,7 @@ export interface CreateImageProcessingJobControllerBody {
  * Parameters accepted by createImageProcessingJobService.
  */
 export interface CreateImageProcessingJobServiceParams {
+  userId: string;
   uploadedImageKey: string;
   idempotency_key: string;
   priority: JobPriority;
@@ -141,6 +146,7 @@ export interface CreateImageProcessingJobPayload
  * Database input used when creating an image-processing job record.
  */
 export interface CreateImageProcessingJobRepositoryInput {
+  user: { connect: { id: string } };
   type: string;
   queue_name: string;
   payload: CreateImageProcessingJobPayload;
@@ -173,6 +179,7 @@ export interface getAllJobsControllerQuerys {
  * Params for retrieving limited no of jobs from database.
  */
 export interface getAllJobsServiceParams {
+  userId: string;
   page: number;
   limit: number;
 }
@@ -197,6 +204,7 @@ export interface RemoveJobServiceParams {
  * Parameters for retrying a failed or pending job.
  */
 export interface RetryJobServiceParams {
+  userId: string;
   jobId: string;
   queueName: string;
 }
