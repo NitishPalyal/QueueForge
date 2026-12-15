@@ -53,7 +53,7 @@ export interface createBatchControllerBody {
   steps: Step[];
 }
 
-export interface getAllBatchesControllerQuerys {
+export interface getAllBatchesControllerQueries {
   page?: string | undefined;
   limit?: string | undefined;
 }
