@@ -169,9 +169,9 @@ export interface GetImageJobUploadedAndProcessedImageUrlServiceParams {
 }
 
 /**
- * Querys for retrieving limited no of jobs from database.
+ * Queries for retrieving a limited number of jobs from the database.
  */
-export interface getAllJobsControllerQuerys {
+export interface getAllJobsControllerQueries {
   page?: string | undefined;
   limit?: string | undefined;
 }
