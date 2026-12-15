@@ -11,7 +11,7 @@ import {
   normalizeJobPriority,
   type CreateAiResponseJobControllerBody,
   type CreateEmailJobControllerBody,
-  type getAllJobsControllerQuerys,
+  type getAllJobsControllerQueries,
 } from "./job.types.ts";
 import {
   addJobInImageQueueService,
@@ -230,7 +230,7 @@ export async function createImageProcessingJobController(
 }
 
 export async function getAllJobsController(
-  req: Request<{}, {}, {}, getAllJobsControllerQuerys>,
+  req: Request<{}, {}, {}, getAllJobsControllerQueries>,
   res: Response<APIResponse>,
 ) {
   try {
@@ -253,7 +253,7 @@ export async function getAllJobsController(
 
     res.status(200).json({
       success: true,
-      message: "All Jobs Fecthed Successfully.",
+      message: "All jobs fetched successfully.",
       data: {
         limit: Number(limit),
         page: Number(page),
@@ -344,20 +344,20 @@ export async function getJobByIdController(
       if (!processedImageUrl) {
         return res.status(200).json({
           success: true,
-          message: `Job : "${id}" Fecthed Successfully.`,
+          message: `Job: "${id}" fetched successfully.`,
           data: { job, uploadedImageUrl },
         });
       }
 
       return res.status(200).json({
         success: true,
-        message: `Job : "${id}" Fecthed Successfully.`,
+        message: `Job: "${id}" fetched successfully.`,
         data: { job, uploadedImageUrl, processedImageUrl },
       });
     } else {
       return res.status(200).json({
         success: true,
-        message: `Job : "${id}" Fecthed Successfully.`,
+        message: `Job: "${id}" fetched successfully.`,
         data: { job },
       });
     }
@@ -460,7 +460,7 @@ export async function getJobStatusByIdController(
 
     res.status(200).json({
       success: true,
-      message: `Job : "${id}" status Fecthed Successfully.`,
+      message: `Job: "${id}" status fetched successfully.`,
       data: { status: job.status },
     });
   } catch (error) {
@@ -499,7 +499,7 @@ export async function getAllJobsByStatusController(
 
     res.status(200).json({
       success: true,
-      message: `All ${status} Jobs fecthed Successfully.`,
+      message: `All ${status} jobs fetched successfully.`,
       data: { totalJobs: jobs.length, jobs },
     });
   } catch (error) {
@@ -538,7 +538,7 @@ export async function getAllJobsByQueueController(
 
     res.status(200).json({
       success: true,
-      message: `All ${queue} jobs Fecthed Successfully.`,
+      message: `All ${queue} jobs fetched successfully.`,
       data: { totalJobs: jobs.length, jobs },
     });
   } catch (error) {
@@ -578,7 +578,7 @@ export async function getAllJobsByQueueAndStatusController(
 
     res.status(200).json({
       success: true,
-      message: `All ${queue} jobs with ${status} status fecthed Successfully.`,
+      message: `All ${queue} jobs with ${status} status fetched successfully.`,
       data: { totalJobs: jobs.length, jobs },
     });
   } catch (error) {
