@@ -64,10 +64,12 @@ imageWorker.on("completed", (job) => {
 imageWorker.on("failed", (job, err) => {
   if (job) {
     const jobPayload = WorkerSchema.parse(job.data);
+    // Wait until this step has used all its attempts before failing the batch.
+    const isFinalFailure = job.attemptsMade >= (job.opts.attempts ?? 1);
     setBatchStatusFailedService({
       dbJobId: jobPayload.jobId,
       batchId: jobPayload.batchId,
-      isLastStep: jobPayload.isLastStep,
+      isFinalFailure,
       error: err instanceof Error ? err.message : String(err),
     });
   }
