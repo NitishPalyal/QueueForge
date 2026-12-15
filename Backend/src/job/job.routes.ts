@@ -43,7 +43,7 @@ jobRouter.post(
 
 // CREATE AI RESPONSE JOB //
 jobRouter.post(
-  "/aiReponse",
+  "/aiResponse",
   jobCreationRateLimiter,
   userAuthValidator,
   createAiResponseJobValidator,
