@@ -45,7 +45,7 @@ export interface setBatchStatusCompletedParam {
 export interface setBatchStatusFailedParam {
   dbJobId: string;
   batchId: string | undefined;
-  isLastStep: boolean;
+  isFinalFailure: boolean;
   error: string;
 }
 
