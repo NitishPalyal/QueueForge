@@ -19,22 +19,22 @@ async function geminiFlashLite(prompt: string): Promise<string> {
   return response.text as string;
 }
 
-async function groqLlmaInstant(prompt: string): Promise<string> {
-  const response = await groq.models.generateContent({
-    model: "llama-3.1-8b-instant",
-    contents: prompt as any,
+async function groqGptOss20b(prompt: string): Promise<string> {
+  const response = await groq.chat.completions.create({
+    model: "openai/gpt-oss-20b",
+    messages: [{ role: "user", content: prompt }],
   });
 
-  return response.text as string;
+  return response.choices[0]?.message?.content ?? "";
 }
 
-async function groqLlmaVersatile(prompt: string): Promise<string> {
-  const response = await groq.models.generateContent({
-    model: "llama-3.3-70b-versatile",
-    contents: prompt as any,
+async function groqGptOss120b(prompt: string): Promise<string> {
+  const response = await groq.chat.completions.create({
+    model: "openai/gpt-oss-120b",
+    messages: [{ role: "user", content: prompt }],
   });
 
-  return response.text as string;
+  return response.choices[0]?.message?.content ?? "";
 }
 
 export const providers: AiProvider[] = [
@@ -55,12 +55,12 @@ export const providers: AiProvider[] = [
     name: "groq",
     models: [
       {
-        name: "llama-3.1-8b-instant",
-        generate: groqLlmaInstant,
+        name: "openai/gpt-oss-20b",
+        generate: groqGptOss20b,
       },
       {
-        name: "llama-3.3-70b-versatile",
-        generate: groqLlmaVersatile,
+        name: "openai/gpt-oss-120b",
+        generate: groqGptOss120b,
       },
     ],
   },
