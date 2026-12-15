@@ -22,7 +22,7 @@ export const dbOperationRateLimiter = rateLimit({
 
 export const jobCreationRateLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 500,
+  limit: 5,
 
   standardHeaders: "draft-8",
   legacyHeaders: false,
