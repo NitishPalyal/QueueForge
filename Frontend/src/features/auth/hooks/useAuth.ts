@@ -7,6 +7,7 @@ import {
 } from "../api/authApi";
 import { useAuthStore } from "../state/useAuthStore";
 import { queryClient } from "../../../shared/lib/queryClient";
+import { connectSocket, disconnectSocket } from "../../../shared/lib/socket";
 import { toast } from "sonner";
 
 export const useAuth = () => {
@@ -54,6 +55,7 @@ export const useAuth = () => {
     onSuccess: (data) => {
       setUser(data);
       queryClient.setQueryData(["auth", "me"], data);
+      connectSocket();
       toast.success("Welcome back!", {
         description: `Logged in as ${data.fullname}`,
       });
@@ -71,6 +73,7 @@ export const useAuth = () => {
     onSuccess: (data) => {
       setUser(data);
       queryClient.setQueryData(["auth", "me"], data);
+      connectSocket();
       toast.success("Registration successful!", {
         description: `Account created for ${data.email}`,
       });
@@ -91,6 +94,7 @@ export const useAuth = () => {
         error.response?.data?.message || error.message || "Logout failed";
       toast.error("Logout Error", { description: msg });
     } finally {
+      disconnectSocket();
       storeLogout();
       queryClient.clear();
       toast.info("Logged out successfully");
