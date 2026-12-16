@@ -89,3 +89,15 @@ export const getSocket = (): Socket => {
 
   return socket;
 };
+
+export const connectSocket = () => {
+  if (socket) {
+    socket.connect();
+  } else {
+    getSocket();
+  }
+};
+
+export const disconnectSocket = () => {
+  socket?.disconnect();
+};
