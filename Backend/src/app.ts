@@ -8,6 +8,7 @@ import jobRouter from "./job/job.routes.ts";
 import benchmarkRouter from "./benchmark/benchmark.routes.ts";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
