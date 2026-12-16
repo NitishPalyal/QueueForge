@@ -1,20 +1,20 @@
-import React from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
-import { Layers, UserPlus } from 'lucide-react';
-import { Button } from '../../../shared/components/Button';
-import { useAuth } from '../hooks/useAuth';
-import styles from './AuthLayout.module.css';
+import React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Link, useNavigate } from "react-router-dom";
+import { Layers, UserPlus } from "lucide-react";
+import { Button } from "../../../shared/components/Button";
+import { useAuth } from "../hooks/useAuth";
+import styles from "./AuthLayout.module.css";
 
 const registerSchema = z.object({
   fullname: z
     .string()
-    .min(3, 'Full name must be at least 3 characters')
-    .max(30, 'Full name must be at most 30 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+    .min(3, "Full name must be at least 3 characters")
+    .max(30, "Full name must be at most 30 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -34,7 +34,7 @@ export const RegisterForm: React.FC = () => {
   const onSubmit = async (data: RegisterFormData) => {
     try {
       await registerAuth(data);
-      navigate('/');
+      navigate("/");
     } catch {
       // Error handled by mutation toast
     }
@@ -48,7 +48,9 @@ export const RegisterForm: React.FC = () => {
             <Layers size={28} />
             <span>QueueForge</span>
           </div>
-          <p className={styles.subtitle}>Create an account to start managing job workflows</p>
+          <p className={styles.subtitle}>
+            Create an account to start managing job workflows
+          </p>
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
@@ -59,11 +61,15 @@ export const RegisterForm: React.FC = () => {
             <input
               id="fullname"
               type="text"
-              placeholder="Nitish Palyal"
-              className={`${styles.input} ${errors.fullname ? styles.inputError : ''}`}
-              {...register('fullname')}
+              placeholder="Enter your name"
+              className={`${styles.input} ${errors.fullname ? styles.inputError : ""}`}
+              {...register("fullname")}
             />
-            {errors.fullname && <span className={styles.errorMessage}>{errors.fullname.message}</span>}
+            {errors.fullname && (
+              <span className={styles.errorMessage}>
+                {errors.fullname.message}
+              </span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -74,10 +80,14 @@ export const RegisterForm: React.FC = () => {
               id="email"
               type="email"
               placeholder="user@example.com"
-              className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
-              {...register('email')}
+              className={`${styles.input} ${errors.email ? styles.inputError : ""}`}
+              {...register("email")}
             />
-            {errors.email && <span className={styles.errorMessage}>{errors.email.message}</span>}
+            {errors.email && (
+              <span className={styles.errorMessage}>
+                {errors.email.message}
+              </span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -88,10 +98,14 @@ export const RegisterForm: React.FC = () => {
               id="password"
               type="password"
               placeholder="••••••••"
-              className={`${styles.input} ${errors.password ? styles.inputError : ''}`}
-              {...register('password')}
+              className={`${styles.input} ${errors.password ? styles.inputError : ""}`}
+              {...register("password")}
             />
-            {errors.password && <span className={styles.errorMessage}>{errors.password.message}</span>}
+            {errors.password && (
+              <span className={styles.errorMessage}>
+                {errors.password.message}
+              </span>
+            )}
           </div>
 
           <Button
