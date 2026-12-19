@@ -184,3 +184,25 @@
 .removeImageBtn:hover {
   background-color: var(--status-failed-text);
 }
+
+@media (max-width: 600px) {
+  .formCard {
+    padding: var(--space-5);
+  }
+
+  .typeTab {
+    padding: var(--space-3) var(--space-2);
+    font-size: 0.8rem;
+    gap: var(--space-1);
+  }
+
+  .dropzone {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+@media (max-width: 400px) {
+  .typeTabs {
+    grid-template-columns: 1fr;
+  }
+}

@@ -128,3 +128,26 @@
   border: 1px dashed var(--border-medium);
   font-size: 0.9rem;
 }
+
+@media (max-width: 600px) {
+  .container {
+    gap: var(--space-6);
+  }
+
+  .title {
+    font-size: 1.6rem;
+  }
+
+  .chartCard {
+    padding: var(--space-4);
+  }
+
+  .chartHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .chartHeader > div {
+    min-width: 0;
+  }
+}

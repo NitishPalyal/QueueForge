@@ -104,3 +104,13 @@
 }
 
 .link:hover { text-decoration: underline; }
+
+@media (max-width: 480px) {
+  .authWrapper {
+    padding: var(--space-4);
+  }
+
+  .authCard {
+    padding: var(--space-6);
+  }
+}

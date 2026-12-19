@@ -218,3 +218,23 @@
   color: var(--text-secondary);
   flex-wrap: wrap;
 }
+
+@media (max-width: 600px) {
+  .title {
+    font-size: 1.6rem;
+  }
+
+  .stepCard {
+    padding: var(--space-4);
+  }
+
+  .imageUploadCard {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .validationBar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
