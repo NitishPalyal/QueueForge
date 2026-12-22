@@ -14,8 +14,13 @@ import type { MailWorkerJobData } from "./mail.types.ts";
 export const mailWorker = new Worker(
   "mail",
   async (job) => {
-    const { to, subject, html } = (job.data as MailWorkerJobData).jobData;
-    await sendEmailService({ to, subject, html });
+    const { to, subject, html, text } = (job.data as MailWorkerJobData).jobData;
+    await sendEmailService({
+      to,
+      subject,
+      html,
+      ...(text !== undefined ? { text } : {}),
+    });
   },
   {
     connection,
@@ -57,6 +62,13 @@ mailWorker.on("completed", (job) => {
 mailWorker.on("failed", (job, err) => {
   if (job) {
     const jobPayload = WorkerSchema.parse(job.data);
+    logger.error("Email job attempt failed", "mail.worker", {
+      jobId: job.id,
+      attempt: job.attemptsMade,
+      maxAttempts: job.opts.attempts ?? 1,
+      error: err,
+    });
+
     // Wait until this step has used all its attempts before failing the batch.
     const isFinalFailure = job.attemptsMade >= (job.opts.attempts ?? 1);
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as mailService from "../../src/queues/mail/mail.service.ts";
 import configKeys from "../../src/config/config.keys.ts";
+import { logger } from "../../src/shared/logger.ts";
 
 vi.mock("../../src/queues/mail/mail.config.ts", () => ({
   default: { users: { messages: { send: vi.fn() } } },
@@ -95,6 +96,55 @@ describe("mail queue service", () => {
     ).rejects.toBe(apiError);
   });
 
+  it("logs Gmail response details in production without credentials", () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    process.env.NODE_ENV = "production";
+
+    try {
+      const apiError = Object.assign(
+        new Error(
+          "Gmail request failed with authorization: Bearer access-secret GOOGLE_REFRESH_TOKEN=inline-secret",
+        ),
+        {
+          code: "PERMISSION_DENIED",
+          response: {
+            status: 403,
+            data: {
+              error: {
+                message: "Gmail API permission was denied",
+                refresh_token: "refresh-secret",
+              },
+            },
+          },
+        },
+      );
+
+      logger.error("Email job attempt failed", "mail.worker", {
+        jobId: "email-job-1",
+        attempt: 2,
+        error: apiError,
+      });
+
+      const loggedDetails = JSON.stringify(consoleError.mock.calls);
+      expect(loggedDetails).toContain("PERMISSION_DENIED");
+      expect(loggedDetails).toContain("403");
+      expect(loggedDetails).toContain("Gmail API permission was denied");
+      expect(loggedDetails).toContain("email-job-1");
+      expect(loggedDetails).not.toContain("access-secret");
+      expect(loggedDetails).not.toContain("refresh-secret");
+      expect(loggedDetails).not.toContain("inline-secret");
+      expect(loggedDetails).toContain("[REDACTED]");
+    } finally {
+      if (originalNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = originalNodeEnv;
+      }
+      consoleError.mockRestore();
+    }
+  });
+
   // TEST FOR ADDING MAIL JOBS TO THE QUEUE WITH PRIORITY AND METADATA //
   it("adds mail jobs to the queue with priority and metadata", async () => {
     const { mailQueue } = await import("../../src/queues/mail/mail.queue.ts");
@@ -105,6 +155,7 @@ describe("mail queue service", () => {
         to: "user@example.com",
         subject: "Welcome",
         html: "<p>Welcome</p>",
+        text: "Welcome",
       },
       batchId: "batch-1",
       isLastStep: true,
@@ -118,6 +169,7 @@ describe("mail queue service", () => {
           to: "user@example.com",
           subject: "Welcome",
           html: "<p>Welcome</p>",
+          text: "Welcome",
         },
         jobId: "mail-job-1",
         batchId: "batch-1",

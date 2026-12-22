@@ -67,27 +67,22 @@ export async function sendEmailService({
   html,
   text,
 }: SendmailOptions) {
-  try {
-    const raw = Buffer.from(
-      createMimeMessage({
-        to,
-        subject,
-        html,
-        ...(text !== undefined ? { text } : {}),
-      }),
-      "utf8",
-    ).toString("base64url");
+  const raw = Buffer.from(
+    createMimeMessage({
+      to,
+      subject,
+      html,
+      ...(text !== undefined ? { text } : {}),
+    }),
+    "utf8",
+  ).toString("base64url");
 
-    const response = await gmail.users.messages.send({
-      userId: "me",
-      requestBody: { raw },
-    });
+  const response = await gmail.users.messages.send({
+    userId: "me",
+    requestBody: { raw },
+  });
 
-    return response.data;
-  } catch (error) {
-    logger.error("Error in sendEmailService", "mail.service", error);
-    throw error;
-  }
+  return response.data;
 }
 
 // ADD JOB IN MAIL QUEUE//
@@ -106,6 +101,7 @@ export async function addJobInMailQueueService({
           to: payload.to,
           subject: payload.subject,
           html: payload.html,
+          ...(payload.text !== undefined ? { text: payload.text } : {}),
         },
         jobId,
         batchId,

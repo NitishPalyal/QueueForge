@@ -11,6 +11,7 @@ export interface MailJobPayload extends Prisma.InputJsonObject {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }
 
 export interface MailWorkerJobData {
@@ -18,6 +19,7 @@ export interface MailWorkerJobData {
     to: string;
     subject: string;
     html: string;
+    text?: string;
   };
   jobId: string;
   batchId?: string;
