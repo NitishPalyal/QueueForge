@@ -50,7 +50,7 @@ describe("critical backend job controllers", () => {
       user: { id: "user-123" },
       get: vi.fn((header: string) => {
         if (header === "idempotency_key") return "image-job-key-123";
-        if (header === "priority") return "5";
+        if (header === "x-job-priority") return "5";
         return undefined;
       }),
       file: {
@@ -107,7 +107,7 @@ describe("critical backend job controllers", () => {
   it("rejects image job creation when idempotency key is missing", async () => {
     const req = {
       get: vi.fn((header: string) => {
-        if (header === "priority") return "5";
+        if (header === "x-job-priority") return "5";
         return undefined;
       }),
       file: {
@@ -136,7 +136,7 @@ describe("critical backend job controllers", () => {
     const req = {
       get: vi.fn((header: string) => {
         if (header === "idempotency_key") return "image-job-key-123";
-        if (header === "priority") return "11";
+        if (header === "x-job-priority") return "11";
         return undefined;
       }),
       file: {

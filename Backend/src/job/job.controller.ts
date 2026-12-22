@@ -143,7 +143,7 @@ export async function createImageProcessingJobController(
 ) {
   try {
     const idempotency_key = req.get("idempotency_key");
-    const priorityRaw = req.get("priority");
+    const priorityRaw = req.get("x-job-priority");
     const parsedPriority = priorityRaw ? Number(priorityRaw) : undefined;
 
     if (!idempotency_key) {
