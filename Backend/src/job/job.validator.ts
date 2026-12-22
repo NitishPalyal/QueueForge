@@ -70,7 +70,7 @@ export const createImageProcessingJobValidator = [
     .isLength({ min: 10 })
     .withMessage("Idempotency key must be at least 10 characters long"),
 
-  header("priority")
+  header("x-job-priority")
     .exists({ checkNull: true, checkFalsy: true })
     .withMessage("Priority is required")
     .isInt({ min: 1, max: 10 })
