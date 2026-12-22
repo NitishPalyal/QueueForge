@@ -1,20 +1,18 @@
-import nodemailer from "nodemailer";
+import { google } from "googleapis";
 import configKeys from "../../config/config.keys.ts";
-import { logger } from "../../shared/logger.ts";
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    type: "OAuth2",
-    user: configKeys.GOOGLE_USER,
-    clientId: configKeys.GOOGLE_CLIENT_ID,
-    clientSecret: configKeys.GOOGLE_CLIENT_SECRET,
-    refreshToken: configKeys.GOOGLE_REFRESH_TOKEN,
-  },
+const auth = new google.auth.OAuth2(
+  configKeys.GOOGLE_CLIENT_ID,
+  configKeys.GOOGLE_CLIENT_SECRET,
+);
+
+auth.setCredentials({
+  refresh_token: configKeys.GOOGLE_REFRESH_TOKEN,
 });
 
-transporter.verify().catch((err) => {
-  logger.error("Email transporter verification failed", "mail.config", err);
+const gmail = google.gmail({
+  version: "v1",
+  auth,
 });
 
-export default transporter;
+export default gmail;
