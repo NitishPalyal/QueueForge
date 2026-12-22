@@ -61,7 +61,7 @@ export const jobsApi = {
       {
         headers: {
           idempotency_key,
-          priority: priority.toString(),
+          "x-job-priority": priority.toString(),
         },
       },
     );

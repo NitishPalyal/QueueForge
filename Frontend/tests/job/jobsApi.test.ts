@@ -43,7 +43,7 @@ describe("jobs API", () => {
     expect(config).toEqual({
       headers: {
         idempotency_key: "image-key-123",
-        priority: "6",
+        "x-job-priority": "6",
       },
     });
   });
