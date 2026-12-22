@@ -138,6 +138,16 @@ export async function imageProcessingService({
 
     await jopRepo.updateJobPayload({ id: jobId, payload: newPayload });
   } catch (error) {
+    const e = error as any;
+
+    console.error("[IMAGE PROCESSING DEBUG]", {
+      name: e.name,
+      message: e.message,
+      code: e.Code ?? e.code,
+      httpStatusCode: e.$metadata?.httpStatusCode,
+      requestId: e.$metadata?.requestId,
+      stack: e.stack,
+    });
     logger.error("Error in imageProcessingService", "image.service", error);
     throw error;
   }
