@@ -6,6 +6,7 @@ import {
   param,
   validationResult,
 } from "express-validator";
+import { isValidJobPriority } from "./job.types.ts";
 
 export function validate(req: Request, res: Response, next: NextFunction) {
   const errors = validationResult(req);
@@ -37,8 +38,8 @@ export const createEmailJobValidator = [
   body("priority")
     .exists({ checkNull: true, checkFalsy: true })
     .withMessage("Priority is required")
-    .isInt({ min: 1, max: 10 })
-    .withMessage("Priority must be an integer between 1 and 10"),
+    .custom(isValidJobPriority)
+    .withMessage("Priority must be 1, 5, or 10"),
   validate,
 ];
 
@@ -58,8 +59,8 @@ export const createAiResponseJobValidator = [
   body("priority")
     .exists({ checkNull: true, checkFalsy: true })
     .withMessage("Priority is required")
-    .isInt({ min: 1, max: 10 })
-    .withMessage("Priority must be an integer between 1 and 10"),
+    .custom(isValidJobPriority)
+    .withMessage("Priority must be 1, 5, or 10"),
   validate,
 ];
 
@@ -73,8 +74,8 @@ export const createImageProcessingJobValidator = [
   header("x-job-priority")
     .exists({ checkNull: true, checkFalsy: true })
     .withMessage("Priority is required")
-    .isInt({ min: 1, max: 10 })
-    .withMessage("Priority must be an integer between 1 and 10"),
+    .custom(isValidJobPriority)
+    .withMessage("Priority must be 1, 5, or 10"),
 
   check("image").custom((_, { req }) => {
     if (!req.file) {

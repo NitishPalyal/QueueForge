@@ -8,6 +8,7 @@ import { ImageJobPayloadSchema } from "../shared/zod.schema.ts";
 import {
   QUEUES,
   DEFAULT_JOB_PRIORITY,
+  isValidJobPriority,
   normalizeJobPriority,
   type CreateAiResponseJobControllerBody,
   type CreateEmailJobControllerBody,
@@ -153,15 +154,10 @@ export async function createImageProcessingJobController(
       });
     }
 
-    if (
-      parsedPriority === undefined ||
-      !Number.isInteger(parsedPriority) ||
-      parsedPriority < 1 ||
-      parsedPriority > 10
-    ) {
+    if (!isValidJobPriority(parsedPriority)) {
       return res.status(400).json({
         success: false,
-        message: "Priority header must be an integer between 1 and 10.",
+        message: "Priority header must be 1, 5, or 10.",
       });
     }
 

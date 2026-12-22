@@ -27,7 +27,7 @@ describe("jobs API", () => {
     await jobsApi.createImageJob({
       imageFile,
       idempotency_key: "image-key-123",
-      priority: 6,
+      priority: 5,
     });
 
     expect(apiClient.post).toHaveBeenCalledTimes(1);
@@ -43,7 +43,7 @@ describe("jobs API", () => {
     expect(config).toEqual({
       headers: {
         idempotency_key: "image-key-123",
-        "x-job-priority": "6",
+        "x-job-priority": "5",
       },
     });
   });

@@ -17,19 +17,33 @@ export const QUEUES: Record<string, Queue> = {
   mailQueue,
 };
 
-export const VALID_JOB_PRIORITIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+export const URGENT_JOB_PRIORITY = 1;
+export const HIGH_JOB_PRIORITY = 5;
+export const NORMAL_JOB_PRIORITY = 10;
+
+export const VALID_JOB_PRIORITIES = [
+  URGENT_JOB_PRIORITY,
+  HIGH_JOB_PRIORITY,
+  NORMAL_JOB_PRIORITY,
+] as const;
 export type JobPriority = (typeof VALID_JOB_PRIORITIES)[number];
-export const DEFAULT_JOB_PRIORITY: JobPriority = 5;
+export const DEFAULT_JOB_PRIORITY: JobPriority = HIGH_JOB_PRIORITY;
+
+export function isValidJobPriority(value: unknown): value is JobPriority {
+  return (
+    (typeof value === "number" &&
+      VALID_JOB_PRIORITIES.includes(value as JobPriority)) ||
+    (typeof value === "string" &&
+      VALID_JOB_PRIORITIES.some((priority) => value === String(priority)))
+  );
+}
 
 export function normalizeJobPriority(
   value: number | undefined,
   fallback: JobPriority = DEFAULT_JOB_PRIORITY,
 ): JobPriority {
-  if (
-    typeof value === "number" &&
-    VALID_JOB_PRIORITIES.includes(value as JobPriority)
-  ) {
-    return value as JobPriority;
+  if (isValidJobPriority(value)) {
+    return value;
   }
 
   return fallback;

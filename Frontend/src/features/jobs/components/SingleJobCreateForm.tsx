@@ -13,23 +13,36 @@ type JobType = 'email' | 'ai' | 'image';
 type EmailJobFormValues = z.infer<typeof emailJobSchema>;
 type AiJobFormValues = z.infer<typeof aiJobSchema>;
 
+const URGENT_JOB_PRIORITY = 1;
+const HIGH_JOB_PRIORITY = 5;
+const NORMAL_JOB_PRIORITY = 10;
+const VALID_JOB_PRIORITIES = [
+  URGENT_JOB_PRIORITY,
+  HIGH_JOB_PRIORITY,
+  NORMAL_JOB_PRIORITY,
+];
+
 // Validation Schemas
 const emailJobSchema = z.object({
   to: z.string().email('Valid recipient email required'),
   prompt: z.string().min(10, 'Prompt must be at least 10 characters'),
-  priority: z.coerce.number().refine((val) => [1, 5, 10].includes(val), 'Select priority'),
+  priority: z.coerce
+    .number()
+    .refine((val) => VALID_JOB_PRIORITIES.includes(val), 'Select priority'),
 });
 
 const aiJobSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters'),
-  priority: z.coerce.number().refine((val) => [1, 5, 10].includes(val), 'Select priority'),
+  priority: z.coerce
+    .number()
+    .refine((val) => VALID_JOB_PRIORITIES.includes(val), 'Select priority'),
 });
 
 export const SingleJobCreateForm: React.FC = () => {
   const [activeTab, setActiveTab] = useState<JobType>('email');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
-  const [imagePriority, setImagePriority] = useState<number>(5);
+  const [imagePriority, setImagePriority] = useState<number>(HIGH_JOB_PRIORITY);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const navigate = useNavigate();
@@ -44,7 +57,7 @@ export const SingleJobCreateForm: React.FC = () => {
     formState: { errors: emailErrors },
   } = useForm({
     resolver: zodResolver(emailJobSchema),
-    defaultValues: { to: '', prompt: '', priority: 5 },
+    defaultValues: { to: '', prompt: '', priority: HIGH_JOB_PRIORITY },
   });
 
   // AI Form
@@ -54,7 +67,7 @@ export const SingleJobCreateForm: React.FC = () => {
     formState: { errors: aiErrors },
   } = useForm({
     resolver: zodResolver(aiJobSchema),
-    defaultValues: { prompt: '', priority: 5 },
+    defaultValues: { prompt: '', priority: HIGH_JOB_PRIORITY },
   });
 
   // Handlers
@@ -182,9 +195,9 @@ export const SingleJobCreateForm: React.FC = () => {
             <div className={styles.field}>
               <label className={styles.label}>Priority</label>
               <select className={styles.select} {...registerEmail('priority')}>
-                <option value={1}>Urgent</option>
-                <option value={5}>High</option>
-                <option value={10}>Normal</option>
+                <option value={URGENT_JOB_PRIORITY}>Urgent</option>
+                <option value={HIGH_JOB_PRIORITY}>High</option>
+                <option value={NORMAL_JOB_PRIORITY}>Normal</option>
               </select>
             </div>
 
@@ -221,9 +234,9 @@ export const SingleJobCreateForm: React.FC = () => {
             <div className={styles.field}>
               <label className={styles.label}>Priority</label>
               <select className={styles.select} {...registerAi('priority')}>
-                <option value={1}>Urgent</option>
-                <option value={5}>High</option>
-                <option value={10}>Normal</option>
+                <option value={URGENT_JOB_PRIORITY}>Urgent</option>
+                <option value={HIGH_JOB_PRIORITY}>High</option>
+                <option value={NORMAL_JOB_PRIORITY}>Normal</option>
               </select>
             </div>
 
@@ -302,9 +315,9 @@ export const SingleJobCreateForm: React.FC = () => {
                 value={imagePriority}
                 onChange={(e) => setImagePriority(Number(e.target.value))}
               >
-                <option value={1}>Urgent</option>
-                <option value={5}>High</option>
-                <option value={10}>Normal</option>
+                <option value={URGENT_JOB_PRIORITY}>Urgent</option>
+                <option value={HIGH_JOB_PRIORITY}>High</option>
+                <option value={NORMAL_JOB_PRIORITY}>Normal</option>
               </select>
             </div>
 

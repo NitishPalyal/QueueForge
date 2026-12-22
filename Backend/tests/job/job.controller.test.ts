@@ -136,7 +136,7 @@ describe("critical backend job controllers", () => {
     const req = {
       get: vi.fn((header: string) => {
         if (header === "idempotency_key") return "image-job-key-123";
-        if (header === "x-job-priority") return "11";
+        if (header === "x-job-priority") return "4";
         return undefined;
       }),
       file: {
@@ -156,7 +156,7 @@ describe("critical backend job controllers", () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({
       success: false,
-      message: "Priority header must be an integer between 1 and 10.",
+      message: "Priority header must be 1, 5, or 10.",
     });
   });
 
@@ -168,7 +168,7 @@ describe("critical backend job controllers", () => {
         to: "user@example.com",
         prompt: "Draft a clean quarterly summary for the team.",
         idempotency_key: "mail-job-key-123",
-        priority: 3,
+        priority: 5,
       },
     } as any;
 
@@ -190,7 +190,7 @@ describe("critical backend job controllers", () => {
       to: "user@example.com",
       prompt: "Draft a clean quarterly summary for the team.",
       idempotency_key: "mail-job-key-123",
-      priority: 3,
+      priority: 5,
     });
 
     expect(addJobInAiQueueService).toHaveBeenCalledWith({
@@ -201,7 +201,7 @@ describe("critical backend job controllers", () => {
         prompt: "Draft a clean quarterly summary for the team.",
       },
       isLastStep: false,
-      priority: 3,
+      priority: 5,
     });
 
     expect(res.status).toHaveBeenCalledWith(202);
