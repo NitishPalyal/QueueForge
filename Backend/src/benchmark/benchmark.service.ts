@@ -87,7 +87,7 @@ export async function runBenchmark(
           headers: {
             "content-type": `multipart/form-data; boundary=${MULTIPART_BOUNDARY}`,
             idempotency_key: `bench-${since.getTime()}-[<id>]`,
-            priority: "5",
+            "x-job-priority": "5",
             cookie,
           },
           body: buildImageBody(),

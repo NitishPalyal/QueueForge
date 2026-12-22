@@ -48,8 +48,8 @@ benchmarkRouter.post(
 benchmarkRouter.post(
   "/imageProcessing",
   userAuthValidator,
-  createImageProcessingJobValidator,
   upload.single("image"),
+  createImageProcessingJobValidator,
   createImageProcessingJobController,
 );
 
