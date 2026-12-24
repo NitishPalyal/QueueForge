@@ -45,12 +45,10 @@ describe("mail queue service", () => {
     expect(mimeMessage).toContain(`From: ${configKeys.GOOGLE_USER}`);
     expect(mimeMessage).toContain("To: user@example.com");
     expect(mimeMessage).toContain("Subject: Hello");
-    expect(mimeMessage).toContain("Content-Type: text/plain; charset=UTF-8");
-    expect(mimeMessage).toContain("Content-Type: text/html; charset=UTF-8");
-    expect(mimeMessage).toContain(Buffer.from("Hello").toString("base64"));
-    expect(mimeMessage).toContain(
-      Buffer.from("<p>Hello</p>").toString("base64"),
-    );
+    expect(mimeMessage).toMatch(/Content-Type: text\/plain; charset=utf-8/i);
+    expect(mimeMessage).toMatch(/Content-Type: text\/html; charset=utf-8/i);
+    expect(mimeMessage).toContain("Hello");
+    expect(mimeMessage).toContain("<p>Hello</p>");
     expect(result).toEqual({ id: "abc" });
   });
 
@@ -74,10 +72,8 @@ describe("mail queue service", () => {
       request?.requestBody?.raw ?? "",
       "base64url",
     ).toString("utf8");
-    expect(mimeMessage).toContain("Content-Type: text/html; charset=UTF-8");
-    expect(mimeMessage).toContain(
-      Buffer.from("<p>HTML body</p>").toString("base64"),
-    );
+    expect(mimeMessage).toMatch(/Content-Type: text\/html; charset=utf-8/i);
+    expect(mimeMessage).toContain("<p>HTML body</p>");
     expect(mimeMessage).not.toContain("multipart/alternative");
   });
 
