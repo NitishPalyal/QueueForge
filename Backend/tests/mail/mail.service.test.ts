@@ -11,6 +11,10 @@ vi.mock("../../src/queues/mail/mail.queue.ts", () => ({
   mailQueue: { add: vi.fn() },
 }));
 
+vi.mock("../../src/config/config.keys.ts", () => ({
+  default: { GOOGLE_USER: "queueforge-sender@example.com" },
+}));
+
 // MAIL QUEUE SERVICE TESTS //
 describe("mail queue service", () => {
   beforeEach(() => {
