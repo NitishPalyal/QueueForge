@@ -90,8 +90,9 @@ export async function runBenchmark(
       ? await autocannon({
           url: `${BASE_URL}/api/benchmark/imageProcessing`,
           method: "POST",
-          connections,
-          duration: durationSec,
+          connections: 2,
+          amount: 20,
+          timeout: 60,
           idReplacement: true,
           headers: {
             "content-type": `multipart/form-data; boundary=${MULTIPART_BOUNDARY}`,
