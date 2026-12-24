@@ -2,7 +2,6 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { Mail, Bot, Image as ImageIcon, Workflow, ArrowRight, Eye, Inbox, Loader2 } from 'lucide-react';
-import { BenchmarkStatBoxes } from '../benchmarks/components/BenchmarkStatBoxes';
 import { Badge } from '../../shared/components/Badge';
 import { Button } from '../../shared/components/Button';
 import { useJobsList } from '../jobs/hooks/useJobs';
@@ -35,9 +34,6 @@ export const Dashboard: React.FC = () => {
           Create New Job
         </Button>
       </div>
-
-      {/* 4 Benchmark / Metric Summary Boxes */}
-      <BenchmarkStatBoxes />
 
       {/* Quick Action Shortcuts */}
       <div>
