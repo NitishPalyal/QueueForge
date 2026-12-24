@@ -60,13 +60,20 @@ async function waitForDrain(
   jobType: BenchmarkJobType,
   since: Date,
   userId: string,
-): Promise<void> {
+): Promise<boolean> {
   const deadline = Date.now() + DRAIN_TIMEOUT_MS;
+
   while (Date.now() < deadline) {
     const inFlight = await benchmarkRepo.countInFlight(jobType, since, userId);
-    if (inFlight === 0) return;
+
+    if (inFlight === 0) {
+      return true;
+    }
+
     await new Promise((r) => setTimeout(r, DRAIN_POLL_MS));
   }
+
+  return false;
 }
 
 export async function runBenchmark(
@@ -104,7 +111,7 @@ export async function runBenchmark(
           body: JSON.stringify(TARGET[jobType].body(since)),
         });
 
-  await waitForDrain(jobType, since, userId);
+  const drained = await waitForDrain(jobType, since, userId);
 
   const db = await benchmarkRepo.getResults(jobType, since, userId);
 
@@ -115,11 +122,15 @@ export async function runBenchmark(
     rejected: result["4xx"] + result["5xx"],
     ratePerSec: result.requests.average,
     dbTotal: db.dbTotal,
-    matches: db.dbTotal === result["2xx"],
     p50Ms: db.p50Ms,
     p95Ms: db.p95Ms,
     p99Ms: db.p99Ms,
     sampleSize: db.sampleSize,
+    matches:
+      drained &&
+      result.requests.sent > 0 &&
+      result["2xx"] > 0 &&
+      db.dbTotal === result["2xx"],
   };
 }
 
