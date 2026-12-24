@@ -10,12 +10,14 @@ const QUEUE_NAME: Record<BenchmarkJobType, string> = {
 export async function countInFlight(
   jobType: BenchmarkJobType,
   since: Date,
+  userId: string,
 ): Promise<number> {
   const rows = await prisma.$queryRaw<{ inFlight: number }[]>`
     SELECT COUNT(*)::int AS "inFlight"
     FROM jobs
     WHERE created_at >= ${since}
       AND queue_name = ${QUEUE_NAME[jobType]}
+      AND user_id = ${userId}
       AND status IN ('pending', 'active')
   `;
   return rows[0]?.inFlight ?? 0;
@@ -24,6 +26,7 @@ export async function countInFlight(
 export async function getResults(
   jobType: BenchmarkJobType,
   since: Date,
+  userId: string,
 ): Promise<{
   dbTotal: number;
   p50Ms: number | null;
@@ -36,7 +39,9 @@ export async function getResults(
   const statusRows = await prisma.$queryRaw<{ count: number }[]>`
     SELECT COUNT(*)::int AS count
     FROM jobs
-    WHERE created_at >= ${since} AND queue_name = ${queueName}
+    WHERE created_at >= ${since}
+      AND queue_name = ${queueName}
+      AND user_id = ${userId}
   `;
 
   const latencyRows = await prisma.$queryRaw<
@@ -53,7 +58,10 @@ export async function getResults(
       percentile_cont(0.99) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (completed_at - created_at)) * 1000) AS p99_ms,
       COUNT(*)::int AS sample_size
     FROM jobs
-    WHERE created_at >= ${since} AND queue_name = ${queueName} AND status = 'completed'
+    WHERE created_at >= ${since}
+      AND queue_name = ${queueName}
+      AND user_id = ${userId}
+      AND status = 'completed'
   `;
 
   const latency = latencyRows[0];
@@ -67,16 +75,21 @@ export async function getResults(
   };
 }
 
-export async function getBatchInFlightCount(since: Date): Promise<number> {
+export async function getBatchInFlightCount(
+  since: Date,
+  userId: string,
+): Promise<number> {
   const rows = await prisma.$queryRaw<{ inFlight: number }[]>`
     SELECT COUNT(*)::int AS "inFlight"
     FROM batches
-    WHERE created_at >= ${since} AND status IN ('pending', 'active')
+    WHERE created_at >= ${since}
+      AND user_id = ${userId}
+      AND status IN ('pending', 'active')
   `;
   return rows[0]?.inFlight ?? 0;
 }
 
-export async function getBatchResults(since: Date): Promise<{
+export async function getBatchResults(since: Date, userId: string): Promise<{
   dbTotal: number;
   p50Ms: number | null;
   p95Ms: number | null;
@@ -84,7 +97,9 @@ export async function getBatchResults(since: Date): Promise<{
   sampleSize: number;
 }> {
   const statusRows = await prisma.$queryRaw<{ count: number }[]>`
-    SELECT COUNT(*)::int AS count FROM batches WHERE created_at >= ${since}
+    SELECT COUNT(*)::int AS count
+    FROM batches
+    WHERE created_at >= ${since} AND user_id = ${userId}
   `;
 
   const latencyRows = await prisma.$queryRaw<
@@ -101,7 +116,9 @@ export async function getBatchResults(since: Date): Promise<{
       percentile_cont(0.99) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (completed_at - created_at)) * 1000) AS p99_ms,
       COUNT(*)::int AS sample_size
     FROM batches
-    WHERE created_at >= ${since} AND status = 'completed'
+    WHERE created_at >= ${since}
+      AND user_id = ${userId}
+      AND status = 'completed'
   `;
 
   const latency = latencyRows[0];

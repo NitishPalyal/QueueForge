@@ -59,10 +59,11 @@ function buildImageBody(): Buffer {
 async function waitForDrain(
   jobType: BenchmarkJobType,
   since: Date,
+  userId: string,
 ): Promise<void> {
   const deadline = Date.now() + DRAIN_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const inFlight = await benchmarkRepo.countInFlight(jobType, since);
+    const inFlight = await benchmarkRepo.countInFlight(jobType, since, userId);
     if (inFlight === 0) return;
     await new Promise((r) => setTimeout(r, DRAIN_POLL_MS));
   }
@@ -71,6 +72,7 @@ async function waitForDrain(
 export async function runBenchmark(
   jobType: BenchmarkJobType,
   cookie: string,
+  userId: string,
   connections = 10,
   durationSec = 20,
 ): Promise<BenchmarkResult> {
@@ -102,9 +104,9 @@ export async function runBenchmark(
           body: JSON.stringify(TARGET[jobType].body(since)),
         });
 
-  await waitForDrain(jobType, since);
+  await waitForDrain(jobType, since, userId);
 
-  const db = await benchmarkRepo.getResults(jobType, since);
+  const db = await benchmarkRepo.getResults(jobType, since, userId);
 
   return {
     jobType,
@@ -151,10 +153,10 @@ async function resolveImageStep(
   );
 }
 
-async function waitForBatchDrain(since: Date): Promise<void> {
+async function waitForBatchDrain(since: Date, userId: string): Promise<void> {
   const deadline = Date.now() + DRAIN_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const inFlight = await benchmarkRepo.getBatchInFlightCount(since);
+    const inFlight = await benchmarkRepo.getBatchInFlightCount(since, userId);
     if (inFlight === 0) return;
     await new Promise((r) => setTimeout(r, DRAIN_POLL_MS));
   }
@@ -162,6 +164,7 @@ async function waitForBatchDrain(since: Date): Promise<void> {
 
 export async function runBatchBenchmark(
   cookie: string,
+  userId: string,
   connections = 10,
   durationSec = 20,
 ): Promise<BatchBenchmarkResult> {
@@ -177,8 +180,8 @@ export async function runBatchBenchmark(
     body: JSON.stringify({ steps }),
   });
 
-  await waitForBatchDrain(since);
-  const db = await benchmarkRepo.getBatchResults(since);
+  await waitForBatchDrain(since, userId);
+  const db = await benchmarkRepo.getBatchResults(since, userId);
 
   return {
     stepTypes: BENCHMARK_STEPS.map((step) => step.type),

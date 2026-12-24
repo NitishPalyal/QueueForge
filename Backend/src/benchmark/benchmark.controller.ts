@@ -24,7 +24,7 @@ export async function getJobBenchmarkController(
     // so req.headers.cookie is guaranteed to exist by this point.
     const cookie = req.headers.cookie!;
 
-    const result = await runBenchmark(jobType, cookie);
+    const result = await runBenchmark(jobType, cookie, req.user.id);
     return res.status(200).json({
       success: true,
       message: `${jobType} benchmark fetched successfully.`,
@@ -45,7 +45,7 @@ export async function getBatchJobBenchmarkController(
   const cookie = req.headers.cookie!;
 
   try {
-    const result = await runBatchBenchmark(cookie);
+    const result = await runBatchBenchmark(cookie, req.user.id);
     return res.status(200).json({ success: true, data: result });
   } catch (error) {
     logger.error("Batch benchmark failed", "benchmark-batch.controller", error);
