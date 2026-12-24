@@ -84,6 +84,7 @@ export async function runBenchmark(
   durationSec = 20,
 ): Promise<BenchmarkResult> {
   const since = new Date();
+  let imageRequestNumber = 0;
 
   const result =
     jobType === "image"
@@ -93,14 +94,26 @@ export async function runBenchmark(
           connections: 2,
           amount: 20,
           timeout: 60,
-          idReplacement: true,
           headers: {
             "content-type": `multipart/form-data; boundary=${MULTIPART_BOUNDARY}`,
-            idempotency_key: `bench-${since.getTime()}-[<id>]`,
             "x-job-priority": "5",
             cookie,
           },
           body: buildImageBody(),
+          requests: [
+            {
+              setupRequest: (request) => {
+                imageRequestNumber++;
+
+                request.headers = {
+                  ...request.headers,
+                  idempotency_key: `bench-${since.getTime()}-${imageRequestNumber}`,
+                };
+
+                return request;
+              },
+            },
+          ],
         })
       : await autocannon({
           url: `${BASE_URL}${TARGET[jobType].path}`,
