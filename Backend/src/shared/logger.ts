@@ -1,11 +1,6 @@
 /**
- * Centralized logger utility for the application.
- *
- * Provides a consistent logging interface across all modules.
- * Can be extended to support multiple transports (file, external services, etc.)
- * in the future.
- *
- * Emits only warnings and errors suitable for production diagnostics.
+ * Centralized console logger used by the API and queue workers.
+ * Log values are sanitized before they are written to stdout or stderr.
  */
 
 type LogLevel = "warn" | "error";
@@ -15,40 +10,31 @@ interface LogEntry {
   level: LogLevel;
   message: string;
   context?: string;
-  data?: unknown;
 }
 
-/**
- * Formats a log entry for console output.
- */
-function formatLogEntry(entry: any): string {
-  const levelUpper = entry.level.toUpperCase().padEnd(5);
-  const timestamp = entry.timestamp;
-  const context = entry.context ? ` [${entry.context}]` : "";
-  const message = entry.message;
-
-  return `${timestamp} ${levelUpper}${context} ${message}`;
-}
-
-/**
- * Gets the color code for the log level (for terminal output).
- */
-function getLevelColor(level: LogLevel): string {
-  const colors: Record<LogLevel, string> = {
-    warn: "\x1b[33m", // Yellow
-    error: "\x1b[31m", // Red
-  };
-  return colors[level];
-}
+type ErrorWithDetails = Error & {
+  code?: unknown;
+  Code?: unknown;
+  status?: unknown;
+  statusCode?: unknown;
+  response?: { status?: unknown; data?: unknown };
+  $metadata?: { httpStatusCode?: unknown; requestId?: unknown };
+  cause?: unknown;
+};
 
 const SENSITIVE_LOG_KEY =
-  /authorization|token|secret|password|credential|api[_-]?key/i;
+  /authorization|cookie|token|jwt|secret|password|credential|prompt|body|raw|requestdata|api[_-]?key|app[_-]?key|application[_-]?key|access[_-]?key|private[_-]?key|database[_-]?url|db[_-]?url|connection[_-]?string/i;
 
 function redactSensitiveText(value: string): string {
   return value
-    .replace(/\bBearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+    .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED JWT]")
+    .replace(/\bya29\.[A-Za-z0-9._-]+/g, "[REDACTED OAUTH TOKEN]")
+    .replace(/\bAIza[A-Za-z0-9_-]{20,}\b/g, "[REDACTED API KEY]")
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED ACCESS KEY]")
+    .replace(/\b(postgres(?:ql)?:\/\/)[^:\s/@]+:[^@\s/]+@/gi, "$1[REDACTED]@")
     .replace(
-      /\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|CREDENTIAL|API[_-]?KEY|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^,\s;&}]+)/gi,
+      /\b(cookie|authorization|prompt|body|raw|[A-Z0-9_]*(?:TOKEN|JWT|SECRET|PASSWORD|CREDENTIAL|API[_-]?KEY|APP[_-]?KEY|APPLICATION[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|DATABASE[_-]?URL|DB[_-]?URL|CONNECTION[_-]?STRING)[A-Z0-9_]*)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^,\s;&}]+)/gi,
       "$1=[REDACTED]",
     );
 }
@@ -74,70 +60,75 @@ function sanitizeLogValue(value: unknown, depth = 0): unknown {
 }
 
 function getErrorDetails(error: Error, depth = 0): Record<string, unknown> {
-  const apiError = error as Error & {
-    code?: unknown;
-    status?: unknown;
-    response?: { status?: unknown; data?: unknown };
-  };
+  const detailsError = error as ErrorWithDetails;
   const details: Record<string, unknown> = {
+    name: redactSensitiveText(error.name),
     message: sanitizeLogValue(error.message, depth + 1),
   };
 
-  if (typeof apiError.code === "string" || typeof apiError.code === "number") {
-    details.code = apiError.code;
+  const code = detailsError.code ?? detailsError.Code;
+  if (typeof code === "string" || typeof code === "number") {
+    details.code = sanitizeLogValue(code, depth + 1);
   }
 
-  const status = apiError.response?.status ?? apiError.status;
+  const status =
+    detailsError.response?.status ??
+    detailsError.statusCode ??
+    detailsError.status ??
+    detailsError.$metadata?.httpStatusCode;
   if (typeof status === "string" || typeof status === "number") {
     details.status = status;
   }
 
-  if (apiError.response?.data !== undefined) {
-    details.response = sanitizeLogValue(apiError.response.data, depth + 1);
+  if (detailsError.response?.data !== undefined) {
+    details.response = sanitizeLogValue(detailsError.response.data, depth + 1);
+  }
+
+  if (detailsError.$metadata) {
+    details.metadata = sanitizeLogValue(detailsError.$metadata, depth + 1);
+  }
+
+  if (error.stack) {
+    details.stack = sanitizeLogValue(error.stack, depth + 1);
+  }
+
+  if (detailsError.cause !== undefined) {
+    details.cause = sanitizeLogValue(detailsError.cause, depth + 1);
   }
 
   return details;
 }
 
-/**
- * Main logger object with methods for each log level.
- */
-export const logger = {
-  /**
-   * Warn level - warning messages for potentially problematic situations.
-   * Reports potentially problematic situations.
-   */
-  warn(message: string, context?: string, data?: unknown): void {
-    const entry = {
-      timestamp: new Date().toISOString(),
-      level: "warn" as const,
-      message,
-      context,
-      data,
-    };
+function formatLogEntry(entry: LogEntry): string {
+  const level = entry.level.toUpperCase();
+  const context = entry.context ? ` [${entry.context}]` : "";
+  return `${entry.timestamp} ${level}${context} ${entry.message}`;
+}
 
-    const color = getLevelColor("warn");
-    const reset = "\x1b[0m";
-    console.warn(`${color}${formatLogEntry(entry)}${reset}`, data || "");
+function writeLog(level: LogLevel, message: string, context?: string, data?: unknown) {
+  const entry: LogEntry = {
+    timestamp: new Date().toISOString(),
+    level,
+    message: redactSensitiveText(message),
+    ...(context ? { context: redactSensitiveText(context) } : {}),
+  };
+  const line = formatLogEntry(entry);
+  const safeDetails = sanitizeLogValue(data);
+
+  if (level === "warn") {
+    console.warn(line, safeDetails ?? "");
+  } else {
+    console.error(line, safeDetails ?? "");
+  }
+}
+
+/** Main logger object. Its method signatures remain compatible with callers. */
+export const logger = {
+  warn(message: string, context?: string, data?: unknown): void {
+    writeLog("warn", message, context, data);
   },
 
-  /**
-   * Error level - error messages for failures and exceptions.
-   * Reports failures and exceptions.
-   */
   error(message: string, context?: string, error?: unknown): void {
-    const entry = {
-      timestamp: new Date().toISOString(),
-      level: "error" as const,
-      message,
-      context,
-      data: error instanceof Error ? error.message : error,
-    };
-
-    const color = getLevelColor("error");
-    const reset = "\x1b[0m";
-    const safeDetails =
-      error instanceof Error ? getErrorDetails(error) : sanitizeLogValue(error);
-    console.error(`${color}${formatLogEntry(entry)}${reset}`, safeDetails ?? "");
+    writeLog("error", message, context, error);
   },
 };

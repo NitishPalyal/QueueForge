@@ -5,7 +5,6 @@ import {
 } from "../queues/image/image.service.ts";
 import { ImageJobPayloadSchema } from "../shared/zod.schema.ts";
 import * as jobRepo from "./job.repository.ts";
-import { logger } from "../shared/logger.ts";
 import {
   type CreateAiResponseJobRepositoryInput,
   type CreateAiResponseJobServiceParams,
@@ -56,7 +55,6 @@ export async function createMailJobService({
     const job = await jobRepo.create(input);
     return job;
   } catch (error) {
-    logger.error("Error in createMailJobService", "job.service", error);
     throw error;
   }
 }
@@ -86,7 +84,6 @@ export async function createAiResponseJobService({
     const job = await jobRepo.create(input);
     return job;
   } catch (error) {
-    logger.error("Error in createAiResponseJobService", "job.service", error);
     throw error;
   }
 }
@@ -117,11 +114,6 @@ export async function createImageProcessingJobService({
 
     return job;
   } catch (error) {
-    logger.error(
-      "Error in createImageProcessingJobService",
-      "job.service",
-      error,
-    );
     throw error;
   }
 }
@@ -134,7 +126,6 @@ export async function getJobService(id: string, userId: string): Promise<Job> {
     }
     return job;
   } catch (error) {
-    logger.error("Error in getJobService", "job.service", error);
     throw error;
   }
 }
@@ -153,7 +144,6 @@ export async function getAllJobsService({
     const hasPreviousPage = page > 1;
     return { jobs, totalJobs, hasNextPage, hasPreviousPage };
   } catch (error) {
-    logger.error("Error in getAllJobsService", "job.service", error);
     throw error;
   }
 }
@@ -186,7 +176,6 @@ export async function deleteJobService({
       await Promise.all(deletePromises);
     }
   } catch (error) {
-    logger.error("Error in deleteJobService", "job.service", error);
     throw error;
   }
 }
@@ -196,7 +185,6 @@ export async function getAllQueueJobsService(queue: string, userId: string) {
     const jobs = await jobRepo.findByQueueName(queue, userId);
     return jobs;
   } catch (error) {
-    logger.error("Error in getAllQueueJobsService", "job.service", error);
     throw error;
   }
 }
@@ -206,7 +194,6 @@ export async function getAllStatusJobsService(status: Status, userId: string) {
     const jobs = await jobRepo.findByStatus(status, userId);
     return jobs;
   } catch (error) {
-    logger.error("Error in getAllStatusJobsService", "job.service", error);
     throw error;
   }
 }
@@ -220,7 +207,6 @@ export async function getAllQueueStatusJobsService(
     const jobs = await jobRepo.findByQueueNameAndStatus(queue, status, userId);
     return jobs;
   } catch (error) {
-    logger.error("Error in getAllQueueStatusJobsService", "job.service", error);
     throw error;
   }
 }
@@ -286,7 +272,6 @@ export async function retryJobService({
 
     return { ...job, priority: retryPriority };
   } catch (error) {
-    logger.error("Error in retryJobService", "job.service", error);
     throw error;
   }
 }
@@ -310,7 +295,6 @@ export async function removeJobFromQueueService({
 
     await job.remove();
   } catch (error) {
-    logger.error("Error in removeJobFromQueueService", "job.service", error);
     throw error;
   }
 }
@@ -332,11 +316,6 @@ export async function getImageJobUploadedAndProcessedImageUrlService({
 
     return { uploadedImageUrl, processedImageUrl };
   } catch (error) {
-    logger.error(
-      "Error in getImageJobUploadedAndProcessedImageUrlService",
-      "job.service",
-      error,
-    );
     throw error;
   }
 }
@@ -355,11 +334,6 @@ export async function deleteImageJobUploadedAndProcessedImageService({
     ];
     await Promise.all(deleteImagePromises);
   } catch (error) {
-    logger.error(
-      "Error in deleteImageJobUploadedAndProcessedImageService",
-      "job.service",
-      error,
-    );
     throw error;
   }
 }

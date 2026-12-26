@@ -4,7 +4,6 @@ import * as BatchJobRepo from "./batchJob.repository.ts";
 import * as JobRepo from "../job/job.repository.ts";
 import type { Batch, Job, Prisma } from "../../generated/prisma/client.ts";
 import { ImageJobPayloadSchema } from "../shared/zod.schema.ts";
-import { logger } from "../shared/logger.ts";
 import {
   QUEUE_BY_TYPE,
   type buildFlowTreeServiceParam,
@@ -71,7 +70,6 @@ function buildFlowTreeService({
       }),
     );
   } catch (error) {
-    logger.error("Error in buildFlowTreeService", "batchJob.service", error);
     throw error;
   }
 }
@@ -126,7 +124,6 @@ export async function createBatchService({
     );
     return batch;
   } catch (error) {
-    logger.error("Error in createBatchService", "batchJob.service", error);
     throw error;
   }
 }
@@ -142,7 +139,6 @@ export async function setBatchStatusCompletedService({
       await BatchJobRepo.setStatusCompleted(batchId);
     }
   } catch (error) {
-    logger.error("Error in finishStepService", "batchJob.service", error);
     throw error;
   }
 }
@@ -160,11 +156,6 @@ export async function setBatchStatusActiveService({
       await BatchJobRepo.setStatusActive(batchId);
     }
   } catch (error) {
-    logger.error(
-      "Error in setBatchStatusActiveService",
-      "batchJob.service",
-      error,
-    );
     throw error;
   }
 }
@@ -182,7 +173,6 @@ export async function setBatchStatusFailedService({
       await BatchJobRepo.setStatusFailed(batchId);
     }
   } catch (error) {
-    logger.error("Error in finishStepService", "batchJob.service", error);
     throw error;
   }
 }
@@ -216,7 +206,6 @@ export async function getBatchJobsService(batchId: string, userId: string): Prom
       }),
     );
   } catch (error) {
-    logger.error("Error in getBatchJobsService", "batchJob.service", error);
     throw error;
   }
 }
@@ -238,7 +227,6 @@ export async function deleteBatchService(batchId: string, userId: string): Promi
     );
     await BatchJobRepo.deleteBatch(batchId, userId);
   } catch (error) {
-    logger.error("Error in deleteBatchJobService", "batchJob.service", error);
     throw error;
   }
 }
@@ -248,7 +236,6 @@ export async function getBatchService(batchId: string, userId: string): Promise<
     const batch = await BatchJobRepo.findById(batchId, userId);
     return Boolean(batch);
   } catch (error) {
-    logger.error("Error in getBatchService", "batchJob.service", error);
     throw error;
   }
 }
@@ -268,7 +255,6 @@ export async function getAllBatchesService({
 
     return { batches, totalBatches, hasNextPage, hasPreviousPage };
   } catch (error) {
-    logger.error("Error in getAllBatchesService", "batchJob.service", error);
     throw error;
   }
 }
