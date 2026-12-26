@@ -119,6 +119,9 @@ export async function createBatchJobController(
     const batch = await createBatchService({
       userId: req.user.id,
       steps: parsed.data.steps,
+      ...(parsed.data.benchmarkRunId
+        ? { benchmarkRunId: parsed.data.benchmarkRunId }
+        : {}),
     });
 
     return res.status(201).json({

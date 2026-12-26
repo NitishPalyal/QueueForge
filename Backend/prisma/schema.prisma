@@ -20,6 +20,12 @@ enum Status {
   delayed
 }
 
+enum BenchmarkStatus {
+  running
+  completed
+  failed
+}
+
 model Job {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   type            String    @db.VarChar(100)
@@ -68,6 +74,32 @@ model Batch {
   @@map("batches")
 }
 
+model UserBenchmark {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId         String   @unique @map("run_id") @db.VarChar(255)
+  benchmarkType String   @map("benchmark_type") @db.VarChar(20)
+  status        BenchmarkStatus @default(running)
+  requestsSent  Int      @default(0) @map("requests_sent")
+  accepted      Int      @default(0)
+  rejected      Int      @default(0)
+  ratePerSec    Float    @default(0) @map("rate_per_sec")
+  dbTotal       Int      @default(0) @map("db_total")
+  matches       Boolean  @default(false)
+  p50Ms         Float?   @map("p50_ms")
+  p95Ms         Float?   @map("p95_ms")
+  p99Ms         Float?   @map("p99_ms")
+  sampleSize    Int      @default(0) @map("sample_size")
+  error         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  userId        String   @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@unique([userId, benchmarkType])
+  @@map("user_benchmarks")
+}
+
 model User {
   id        String   @id @default(uuid())
   fullname  String   @map("full_name") @db.VarChar(100)
@@ -76,6 +108,7 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   jobs      Job[]
   batches   Batch[]
+  userBenchmarks UserBenchmark[]
 
   @@map("users")
 }

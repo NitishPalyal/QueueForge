@@ -77,13 +77,14 @@ function buildFlowTreeService({
 export async function createBatchService({
   userId,
   steps,
+  benchmarkRunId,
 }: createBatchParam): Promise<Batch> {
   try {
     const data: Prisma.BatchCreateInput = {
       type: steps.map((s) => s.type).join("-then-"),
       totalSteps: steps.length,
       status: "pending",
-      payload: "null",
+      payload: benchmarkRunId ? { benchmarkRunId } : "null",
       user: { connect: { id: userId } },
     };
     const batch = await BatchJobRepo.create(data);
@@ -167,8 +168,11 @@ export async function setBatchStatusFailedService({
   error,
 }: setBatchStatusFailedParam) {
   try {
-    await JobRepo.setStatusFailed(dbJobId, error);
-    // A final failure in any step fails the whole batch.
+    if (isFinalFailure) {
+      await JobRepo.setStatusFailed(dbJobId, error);
+    } else {
+      await JobRepo.setStatusPending(dbJobId);
+    }
     if (isFinalFailure && batchId) {
       await BatchJobRepo.setStatusFailed(batchId);
     }

@@ -35,6 +35,7 @@ export interface toFlowJobParam {
 export interface createBatchParam {
   userId: string;
   steps: Step[];
+  benchmarkRunId?: string;
 }
 
 export interface setBatchStatusCompletedParam {
@@ -51,6 +52,7 @@ export interface setBatchStatusFailedParam {
 
 export interface createBatchControllerBody {
   steps: Step[];
+  benchmarkRunId?: string;
 }
 
 export interface getAllBatchesControllerQueries {

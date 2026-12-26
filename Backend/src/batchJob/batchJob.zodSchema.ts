@@ -31,6 +31,7 @@ const StepSchema = z.discriminatedUnion("type", [
 ]);
 
 export const BatchRequestSchema = z.object({
+  benchmarkRunId: z.string().min(1).optional(),
   steps: z
     .array(StepSchema)
     .min(2, "a batch needs at least 2 steps")
