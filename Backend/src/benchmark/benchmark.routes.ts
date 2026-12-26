@@ -12,6 +12,7 @@ import {
   createImageProcessingJobValidator,
 } from "../job/job.validator.ts";
 import {
+  getLatestBenchmarksController,
   getBatchJobBenchmarkController,
   getJobBenchmarkController,
 } from "./benchmark.controller.ts";
@@ -23,6 +24,12 @@ import { createBatchJobController } from "../batchJob/batchJob.controller.ts";
 // the ONLY difference is jobCreationRateLimiter is not in this chain.
 // This is what benchmark.service.ts actually points its load test at.
 const benchmarkRouter = express.Router();
+
+benchmarkRouter.get(
+  "/results",
+  userAuthValidator,
+  getLatestBenchmarksController,
+);
 
 benchmarkRouter.post(
   "/getJobBenchmark/:jobType",

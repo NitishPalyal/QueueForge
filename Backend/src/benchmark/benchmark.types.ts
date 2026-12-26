@@ -3,6 +3,7 @@ import type { Step } from "../batchJob/batchJob.zodSchema.ts";
 export type BenchmarkJobType = "email" | "ai" | "image";
 
 export interface BenchmarkResult {
+  runId: string;
   jobType: BenchmarkJobType;
   requestsSent: number;
   accepted: number;
@@ -16,11 +17,10 @@ export interface BenchmarkResult {
   sampleSize: number;
 }
 
-// Reuses your real batch schema's type directly - one source of truth,
-// can't drift out of sync with the actual endpoint.
 export type BatchStep = Step;
 
 export interface BatchBenchmarkResult {
+  runId: string;
   stepTypes: BatchStep["type"][];
   requestsSent: number;
   accepted: number;

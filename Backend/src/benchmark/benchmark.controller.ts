@@ -2,6 +2,35 @@ import type { Request, Response } from "express";
 import { runBatchBenchmark, runBenchmark } from "./benchmark.service.ts";
 import { logger } from "../shared/logger.ts";
 import type { APIResponse } from "../shared/types.ts";
+import * as benchmarkRepo from "./benchmark.repository.ts";
+
+export async function getLatestBenchmarksController(
+  req: Request,
+  res: Response<APIResponse>,
+): Promise<Response> {
+  const results = await benchmarkRepo.getLatestResults(req.user.id);
+  return res.status(200).json({
+    success: true,
+    message: "Latest benchmark results fetched successfully.",
+    data: results.map((row) => ({
+      runId: row.runId,
+      jobType: row.benchmarkType,
+      status: row.status,
+      requestsSent: row.requestsSent,
+      accepted: row.accepted,
+      rejected: row.rejected,
+      ratePerSec: row.ratePerSec,
+      dbTotal: row.dbTotal,
+      matches: row.matches,
+      p50Ms: row.p50Ms,
+      p95Ms: row.p95Ms,
+      p99Ms: row.p99Ms,
+      sampleSize: row.sampleSize,
+      error: row.error,
+      createdAt: row.createdAt,
+    })),
+  });
+}
 
 export async function getJobBenchmarkController(
   req: Request<{ jobType: string }, {}, {}, {}>,
