@@ -4,6 +4,14 @@ import { logger } from "../shared/logger.ts";
 import * as jobRepo from "../job/job.repository.ts";
 
 export async function startNotificationSubscriber() {
+  subscriber.on("error", (error) => {
+    logger.error(
+      "Redis notification subscriber error",
+      "notification.server",
+      error,
+    );
+  });
+
   await subscriber.subscribe("job-events");
 
   subscriber.on("message", async (_, message) => {

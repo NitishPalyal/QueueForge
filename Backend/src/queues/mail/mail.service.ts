@@ -2,7 +2,6 @@ import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import gmail from "./mail.config.ts";
 import configKeys from "../../config/config.keys.ts";
 import { mailQueue } from "./mail.queue.ts";
-import { logger } from "../../shared/logger.ts";
 import type { MailQueuePayload, SendmailOptions } from "./mail.types.ts";
 
 // SEND EMAIL //
@@ -61,7 +60,6 @@ export async function addJobInMailQueueService({
       },
     );
   } catch (error) {
-    logger.error("Error in addJobInMailQueueService", "mail.service", error);
     throw error;
   }
 }

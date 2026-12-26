@@ -17,22 +17,51 @@ import type {
 export async function generateAiContentService(
   prompt: string,
 ): Promise<string> {
+  const failures: string[] = [];
+
   for (const provider of providers) {
     for (const model of provider.models) {
       try {
         const result = await model.generate(prompt);
         return result;
       } catch (error) {
-        logger.warn(
-          `Failed: ${provider.name}/${model.name}`,
-          "ai.service",
-          error,
-        );
+        const providerError = error as
+          | {
+              code?: unknown;
+              status?: unknown;
+              statusCode?: unknown;
+              response?: { status?: unknown };
+            }
+          | null
+          | undefined;
+        const errorName = error instanceof Error ? error.name : "UnknownError";
+        const status =
+          providerError?.response?.status ??
+          providerError?.statusCode ??
+          providerError?.status;
+        const failureDetails: Record<string, unknown> = {
+          provider: provider.name,
+          model: model.name,
+          errorName,
+        };
+        if (
+          typeof providerError?.code === "string" ||
+          typeof providerError?.code === "number"
+        ) {
+          failureDetails.errorCode = providerError?.code;
+        }
+        if (typeof status === "string" || typeof status === "number") {
+          failureDetails.status = status;
+        }
+
+        logger.warn("AI provider model failed", "ai.service", failureDetails);
+        failures.push(`${provider.name}/${model.name}: ${errorName}`);
       }
     }
   }
-  logger.error("Error in generateAiContentService", "ai.service");
-  throw new Error("All AI providers and models failed");
+  throw new Error(
+    `All AI providers and models failed. ${failures.join("; ")}`,
+  );
 }
 
 // GENERATE AI SUBJECT AND BODY OF MAIL ON THE BASIS TO AND PROMPT //
@@ -109,7 +138,6 @@ export async function generateMailContentService({
 
     return newPayload;
   } catch (error) {
-    logger.error("Error in generateMailContentService", "ai.service", error);
     throw error;
   }
 }
@@ -128,7 +156,6 @@ export async function generateAiResponseService({
 
     await jobRepo.updateJobPayload({ id: jobId, payload: newPayload });
   } catch (error) {
-    logger.error("Error in generateAiResponseService", "ai.service", error);
     throw error;
   }
 }
@@ -158,11 +185,6 @@ export async function generateAiResponseForEmailService({
     ];
     await Promise.all(promises);
   } catch (error) {
-    logger.error(
-      "Error in generateAiResponseForEmailService",
-      "ai.service",
-      error,
-    );
     throw error;
   }
 }
@@ -194,7 +216,6 @@ export async function addJobInAiQueueService({
       },
     );
   } catch (error) {
-    logger.error("Error in addJobInAiQueueService", "ai.service", error);
     throw error;
   }
 }

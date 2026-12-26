@@ -1,6 +1,5 @@
 import b2 from "./image.b2.ts";
 import sharp from "sharp";
-import { logger } from "../../shared/logger.ts";
 import { FolderName, SUPPORTED_MIME_TYPES } from "./image.types.ts";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { generateImageKey } from "./image.utility.ts";
@@ -46,7 +45,6 @@ export async function uploadToStorageService({
 
     return uploadedImageKey;
   } catch (error) {
-    logger.error("Error in uploadToStorageService", "image.service", error);
     throw error;
   }
 }
@@ -67,7 +65,6 @@ export async function downloadFromStorageService(
 
     return buffer;
   } catch (error) {
-    logger.error("Error in downloadFromStorageService", "image.service", error);
     throw error;
   }
 }
@@ -82,7 +79,6 @@ export async function deleteFromStorageService(uploadedImageKey: string) {
       }),
     );
   } catch (error) {
-    logger.error("Error in deleteFromStorageService", "image.service", error);
     throw error;
   }
 }
@@ -104,11 +100,6 @@ export async function getImageUrlFromStorageService(
     );
     return url;
   } catch (error) {
-    logger.error(
-      "Error in getImageUrlFromStorageService",
-      "image.service",
-      error,
-    );
     throw error;
   }
 }
@@ -138,17 +129,6 @@ export async function imageProcessingService({
 
     await jopRepo.updateJobPayload({ id: jobId, payload: newPayload });
   } catch (error) {
-    const e = error as any;
-
-    console.error("[IMAGE PROCESSING DEBUG]", {
-      name: e.name,
-      message: e.message,
-      code: e.Code ?? e.code,
-      httpStatusCode: e.$metadata?.httpStatusCode,
-      requestId: e.$metadata?.requestId,
-      stack: e.stack,
-    });
-    logger.error("Error in imageProcessingService", "image.service", error);
     throw error;
   }
 }
@@ -178,7 +158,6 @@ export async function addJobInImageQueueService({
       },
     );
   } catch (error) {
-    logger.error("Error in addJobInImageQueueService", "image.service", error);
     throw error;
   }
 }

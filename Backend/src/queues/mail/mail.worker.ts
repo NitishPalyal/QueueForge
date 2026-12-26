@@ -10,6 +10,11 @@ import {
 } from "../../batchJob/batchJob.service.ts";
 import { WorkerSchema } from "../../shared/zod.schema.ts";
 import type { MailWorkerJobData } from "./mail.types.ts";
+import {
+  getWorkerErrorMessage,
+  logWorkerJobFailure,
+  runWorkerEventHandler,
+} from "../worker.utils.ts";
 
 export const mailWorker = new Worker(
   "mail",
@@ -38,45 +43,53 @@ export const mailWorker = new Worker(
 );
 
 mailWorker.on("active", (job) => {
-  const jobPayload = WorkerSchema.parse(job.data);
-
-  Promise.all([
-    setBatchStatusActiveService({
-      dbJobId: jobPayload.jobId,
-      batchId: jobPayload.batchId,
-    }),
-    jobRepo.updateJobAttempt(jobPayload.jobId),
-  ]);
+  void runWorkerEventHandler("mail.worker", "active", job.id, async () => {
+    const jobPayload = WorkerSchema.parse(job.data);
+    await Promise.all([
+      setBatchStatusActiveService({
+        dbJobId: jobPayload.jobId,
+        batchId: jobPayload.batchId,
+      }),
+      jobRepo.updateJobAttempt(jobPayload.jobId),
+    ]);
+  });
 });
 
 mailWorker.on("completed", (job) => {
-  const jobPayload = WorkerSchema.parse(job.data);
-
-  setBatchStatusCompletedService({
-    dbJobId: jobPayload.jobId,
-    batchId: jobPayload.batchId,
-    isLastStep: jobPayload.isLastStep,
+  void runWorkerEventHandler("mail.worker", "completed", job.id, async () => {
+    const jobPayload = WorkerSchema.parse(job.data);
+    await setBatchStatusCompletedService({
+      dbJobId: jobPayload.jobId,
+      batchId: jobPayload.batchId,
+      isLastStep: jobPayload.isLastStep,
+    });
   });
 });
 
 mailWorker.on("failed", (job, err) => {
-  if (job) {
-    const jobPayload = WorkerSchema.parse(job.data);
-    logger.error("Email job attempt failed", "mail.worker", {
-      jobId: job.id,
-      attempt: job.attemptsMade,
-      maxAttempts: job.opts.attempts ?? 1,
-      error: err,
-    });
+  if (!job) return;
+  logWorkerJobFailure(
+    "mail",
+    job.id ?? "unknown",
+    job.attemptsMade,
+    job.opts.attempts ?? 1,
+    err,
+  );
 
+  void runWorkerEventHandler("mail.worker", "failed", job.id, async () => {
+    const jobPayload = WorkerSchema.parse(job.data);
     // Wait until this step has used all its attempts before failing the batch.
     const isFinalFailure = job.attemptsMade >= (job.opts.attempts ?? 1);
 
-    setBatchStatusFailedService({
+    await setBatchStatusFailedService({
       dbJobId: jobPayload.jobId,
       batchId: jobPayload.batchId,
       isFinalFailure,
-      error: err instanceof Error ? err.message : String(err),
+      error: getWorkerErrorMessage(err),
     });
-  }
+  });
+});
+
+mailWorker.on("error", (error) => {
+  logger.error("Worker infrastructure error", "mail.worker", error);
 });

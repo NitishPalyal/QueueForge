@@ -16,6 +16,11 @@ import {
   AiWorkerEmailServiceDataSchema,
 } from "./ai.zodSchema.ts";
 import { WorkerSchema } from "../../shared/zod.schema.ts";
+import {
+  getWorkerErrorMessage,
+  logWorkerJobFailure,
+  runWorkerEventHandler,
+} from "../worker.utils.ts";
 
 /**
  * AI Worker processes jobs from the AI queue.
@@ -65,37 +70,53 @@ export const aiWorker = new Worker(
 );
 
 aiWorker.on("active", (job) => {
-  const jobPayload = WorkerSchema.parse(job.data);
-
-  Promise.all([
-    setBatchStatusActiveService({
-      dbJobId: jobPayload.jobId,
-      batchId: jobPayload.batchId,
-    }),
-    jobRepo.updateJobAttempt(jobPayload.jobId),
-  ]);
+  void runWorkerEventHandler("ai.worker", "active", job.id, async () => {
+    const jobPayload = WorkerSchema.parse(job.data);
+    await Promise.all([
+      setBatchStatusActiveService({
+        dbJobId: jobPayload.jobId,
+        batchId: jobPayload.batchId,
+      }),
+      jobRepo.updateJobAttempt(jobPayload.jobId),
+    ]);
+  });
 });
 
 aiWorker.on("completed", (job) => {
   if ((job.data as any).isMail) return;
-  const jobPayload = WorkerSchema.parse(job.data);
-  setBatchStatusCompletedService({
-    dbJobId: jobPayload.jobId,
-    batchId: jobPayload.batchId,
-    isLastStep: jobPayload.isLastStep,
+  void runWorkerEventHandler("ai.worker", "completed", job.id, async () => {
+    const jobPayload = WorkerSchema.parse(job.data);
+    await setBatchStatusCompletedService({
+      dbJobId: jobPayload.jobId,
+      batchId: jobPayload.batchId,
+      isLastStep: jobPayload.isLastStep,
+    });
   });
 });
 
 aiWorker.on("failed", (job, err) => {
-  if (job) {
+  if (!job) return;
+  logWorkerJobFailure(
+    "ai",
+    job.id ?? "unknown",
+    job.attemptsMade,
+    job.opts.attempts ?? 1,
+    err,
+  );
+
+  void runWorkerEventHandler("ai.worker", "failed", job.id, async () => {
     const jobPayload = WorkerSchema.parse(job.data);
     // Wait until this step has used all its attempts before failing the batch.
     const isFinalFailure = job.attemptsMade >= (job.opts.attempts ?? 1);
-    setBatchStatusFailedService({
+    await setBatchStatusFailedService({
       dbJobId: jobPayload.jobId,
       batchId: jobPayload.batchId,
       isFinalFailure,
-      error: err instanceof Error ? err.message : String(err),
+      error: getWorkerErrorMessage(err),
     });
-  }
+  });
+});
+
+aiWorker.on("error", (error) => {
+  logger.error("Worker infrastructure error", "ai.worker", error);
 });
