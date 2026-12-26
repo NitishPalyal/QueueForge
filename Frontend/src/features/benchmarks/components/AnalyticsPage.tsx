@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -13,22 +13,25 @@ import { Play, Info, Loader2, BarChart2, Zap, AlertTriangle } from 'lucide-react
 import { Button } from '../../../shared/components/Button';
 import { BenchmarkStatBoxes } from './BenchmarkStatBoxes';
 import { useJobBenchmark, useBatchBenchmark, useBenchmarkResults } from '../hooks/useBenchmarks';
-import type { BatchBenchmarkResult, JobBenchmarkResult } from '../../../shared/types/api';
+import { formatBenchmarkNumber } from './benchmarkFormat';
 import styles from './AnalyticsPage.module.css';
 
-export const AnalyticsPage: React.FC = () => {
-  const [activeResult, setActiveResult] = useState<JobBenchmarkResult | BatchBenchmarkResult | null>(null);
+type BenchmarkType = 'ai' | 'email' | 'image' | 'batch';
 
+const BENCHMARK_OPTIONS: { type: BenchmarkType; label: string }[] = [
+  { type: 'ai', label: 'AI' },
+  { type: 'email', label: 'Email' },
+  { type: 'image', label: 'Image' },
+  { type: 'batch', label: 'Batch' },
+];
+
+export const AnalyticsPage: React.FC = () => {
+  const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkType>('ai');
   const jobBenchmarkMutation = useJobBenchmark();
   const batchBenchmarkMutation = useBatchBenchmark();
   const benchmarkResultsQuery = useBenchmarkResults();
   const savedResults = benchmarkResultsQuery.data ?? [];
-
-  useEffect(() => {
-    if (!activeResult && savedResults.length > 0) {
-      setActiveResult(savedResults[0] ?? null);
-    }
-  }, [activeResult, savedResults]);
+  const selectedResult = savedResults.find((result) => result.jobType === selectedBenchmark);
 
   const latencyData = [
     { name: 'Email Queue', jobType: 'email' },
@@ -36,35 +39,48 @@ export const AnalyticsPage: React.FC = () => {
     { name: 'Image Processing', jobType: 'image' },
     { name: 'Batch Flow Chain', jobType: 'batch' },
   ].map((item) => {
-    const saved = savedResults.find((result) =>
-      'jobType' in result ? result.jobType === item.jobType : item.jobType === 'batch'
-    );
-    const completed = saved?.status === 'completed';
+    const saved = savedResults.find((result) => result.jobType === item.jobType);
+    const benchmarkRunning =
+      (jobBenchmarkMutation.isPending && jobBenchmarkMutation.variables === item.jobType) ||
+      (batchBenchmarkMutation.isPending && item.jobType === 'batch') ||
+      (jobBenchmarkMutation.isError && jobBenchmarkMutation.variables === item.jobType) ||
+      (batchBenchmarkMutation.isError && item.jobType === 'batch');
+    const completed = saved?.status === 'completed' && !benchmarkRunning;
+    const asChartValue = (value: number | null | undefined) =>
+      typeof value === 'number' && Number.isFinite(value) ? value : null;
     return {
       name: item.name,
-      p50: completed ? saved?.p50Ms ?? null : null,
-      p95: completed ? saved?.p95Ms ?? null : null,
-      p99: completed ? saved?.p99Ms ?? null : null,
+      p50: completed ? asChartValue(saved?.p50Ms) : null,
+      p95: completed ? asChartValue(saved?.p95Ms) : null,
+      p99: completed ? asChartValue(saved?.p99Ms) : null,
     };
   });
 
   const isRunning = jobBenchmarkMutation.isPending || batchBenchmarkMutation.isPending;
+  const selectedBenchmarkIsRunning =
+    (jobBenchmarkMutation.isPending && jobBenchmarkMutation.variables === selectedBenchmark) ||
+    (batchBenchmarkMutation.isPending && selectedBenchmark === 'batch');
+  const selectedBenchmarkHasFailed =
+    (jobBenchmarkMutation.isError && jobBenchmarkMutation.variables === selectedBenchmark) ||
+    (batchBenchmarkMutation.isError && selectedBenchmark === 'batch');
+  const chartNumberFormatter = (value: unknown) => formatBenchmarkNumber(value);
+  const chartTooltipFormatter = (value: unknown) => `${formatBenchmarkNumber(value)} ms`;
 
   const runSingleBenchmark = async (type: 'email' | 'ai' | 'image') => {
+    setSelectedBenchmark(type);
     try {
-      const res = await jobBenchmarkMutation.mutateAsync(type);
-      setActiveResult(res);
+      await jobBenchmarkMutation.mutateAsync(type);
     } catch {
-      setActiveResult(null);
+      // Mutation errors are reported by the benchmark hook.
     }
   };
 
   const runBatchTest = async () => {
+    setSelectedBenchmark('batch');
     try {
-      const res = await batchBenchmarkMutation.mutateAsync();
-      setActiveResult(res);
+      await batchBenchmarkMutation.mutateAsync();
     } catch {
-      setActiveResult(null);
+      // Mutation errors are reported by the benchmark hook.
     }
   };
 
@@ -100,7 +116,7 @@ export const AnalyticsPage: React.FC = () => {
               Email Job Benchmark
             </h4>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Tests 2-stage AI drafting + SMTP worker pipeline throughput.
+              Tests 2-stage AI drafting and email worker pipeline throughput.
             </p>
           </div>
           <Button
@@ -179,8 +195,64 @@ export const AnalyticsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Live Benchmark Execution Summary Cards */}
-      {activeResult && <BenchmarkStatBoxes result={activeResult} />}
+      <section className={styles.detailsSection} aria-labelledby="benchmark-details-title">
+        <div className={styles.detailsHeader}>
+          <div>
+            <h3 id="benchmark-details-title" className={styles.chartTitle}>Benchmark Details</h3>
+            <p className={styles.detailsSubtitle}>Choose a saved run to review its metrics.</p>
+          </div>
+          <div className={styles.benchmarkTabs} role="tablist" aria-label="Select benchmark details">
+            {BENCHMARK_OPTIONS.map((option) => (
+              <button
+                key={option.type}
+                type="button"
+                role="tab"
+                id={`benchmark-tab-${option.type}`}
+                aria-selected={selectedBenchmark === option.type}
+                aria-controls="benchmark-details-panel"
+                className={`${styles.benchmarkTab} ${
+                  selectedBenchmark === option.type ? styles.benchmarkTabSelected : ''
+                }`}
+                onClick={() => setSelectedBenchmark(option.type)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          id="benchmark-details-panel"
+          role="tabpanel"
+          aria-labelledby={`benchmark-tab-${selectedBenchmark}`}
+        >
+          {benchmarkResultsQuery.isLoading ? (
+            <p className={styles.detailsMessage} role="status">Loading saved benchmark results…</p>
+          ) : benchmarkResultsQuery.isError ? (
+            <p className={styles.detailsMessage} role="alert">Saved benchmark details are unavailable.</p>
+          ) : selectedBenchmarkIsRunning || selectedResult?.status === 'running' ? (
+            <p className={styles.detailsMessage} role="status">
+              This benchmark is running. Its results will appear when it completes.
+            </p>
+          ) : selectedBenchmarkHasFailed ? (
+            <p className={styles.detailsMessage} role="alert">
+              Benchmark failed. Saved metrics are being refreshed.
+            </p>
+          ) : !selectedResult ? (
+            <p className={styles.detailsMessage}>No benchmark results available yet.</p>
+          ) : selectedResult.status === 'failed' ? (
+            <p className={styles.detailsMessage} role="alert">
+              Benchmark failed{selectedResult.error ? `: ${selectedResult.error}` : '.'}
+            </p>
+          ) : selectedResult.status === 'completed' ? (
+            <BenchmarkStatBoxes result={selectedResult} />
+          ) : (
+            <p className={styles.detailsMessage} role="status">
+              Benchmark result status is unavailable; metrics are not shown.
+            </p>
+          )}
+        </div>
+      </section>
 
       {/* Recharts Latency Bar Chart */}
       <div className={styles.chartCard}>
@@ -208,8 +280,14 @@ export const AnalyticsPage: React.FC = () => {
               <BarChart data={latencyData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={12} />
-                <YAxis stroke="var(--text-secondary)" fontSize={12} unit="ms" />
+                <YAxis
+                  stroke="var(--text-secondary)"
+                  fontSize={12}
+                  unit="ms"
+                  tickFormatter={chartNumberFormatter}
+                />
                 <Tooltip
+                  formatter={chartTooltipFormatter}
                   contentStyle={{
                     backgroundColor: 'var(--bg-card)',
                     borderColor: 'var(--border-medium)',

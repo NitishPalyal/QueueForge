@@ -2,6 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { benchmarkApi } from '../api/benchmarkApi';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../auth/state/useAuthStore';
+import { formatBenchmarkNumber } from '../components/benchmarkFormat';
+import { isAxiosError } from 'axios';
+
+function getBenchmarkErrorMessage(error: unknown): string {
+  if (isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message ?? error.message;
+  }
+
+  return error instanceof Error ? error.message : 'Benchmark execution failed.';
+}
 
 export const useJobBenchmark = () => {
   const queryClient = useQueryClient();
@@ -11,12 +21,13 @@ export const useJobBenchmark = () => {
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ['benchmark-results', user?.id] });
       toast.success('Benchmark Completed', {
-        description: `${data.jobType.toUpperCase()} benchmark: ${data.ratePerSec} req/sec, P99: ${data.p99Ms}ms`,
+        description: `${data.jobType.toUpperCase()} benchmark: ${formatBenchmarkNumber(data.ratePerSec)} req/sec, P99: ${formatBenchmarkNumber(data.p99Ms)}ms`,
       });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
+      void queryClient.invalidateQueries({ queryKey: ['benchmark-results', user?.id] });
       toast.error('Benchmark Error', {
-        description: err.response?.data?.message || err.message,
+        description: getBenchmarkErrorMessage(err),
       });
     },
   });
@@ -30,12 +41,13 @@ export const useBatchBenchmark = () => {
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ['benchmark-results', user?.id] });
       toast.success('Batch Benchmark Completed', {
-        description: `Batch Flow benchmark: ${data.ratePerSec} req/sec, P99: ${data.p99Ms}ms`,
+        description: `Batch Flow benchmark: ${formatBenchmarkNumber(data.ratePerSec)} req/sec, P99: ${formatBenchmarkNumber(data.p99Ms)}ms`,
       });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
+      void queryClient.invalidateQueries({ queryKey: ['benchmark-results', user?.id] });
       toast.error('Batch Benchmark Error', {
-        description: err.response?.data?.message || err.message,
+        description: getBenchmarkErrorMessage(err),
       });
     },
   });
