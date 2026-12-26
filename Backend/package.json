@@ -8,7 +8,7 @@
     "worker": "tsx watch --env-file=.env src/queues/worker.ts",
     "build": "prisma generate && tsc && node scripts/copy-benchmark-fixtures.mjs",
     "test": "vitest run",
-    "start": "prisma migrate deploy && node --env-file=.env dist/server.js",
+   "start": "prisma migrate deploy && node dist/server.js",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
