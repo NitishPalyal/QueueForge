@@ -15,6 +15,13 @@ import {
 import { WorkerSchema } from "../../shared/zod.schema.ts";
 import path from "node:path";
 
+const imageConcurrency = Math.max(1, os.cpus().length - 1);
+
+console.log("[IMAGE WORKER CONFIG]", {
+  cpuCount: os.cpus().length,
+  concurrency: imageConcurrency,
+});
+
 export const imageWorker = new Worker(
   "image",
   join(
@@ -35,7 +42,7 @@ export const imageWorker = new Worker(
       age: 604800, // 7 days
       count: 5000,
     },
-    concurrency: Math.max(1, os.cpus().length - 1),
+    concurrency: imageConcurrency,
     useWorkerThreads: true,
   },
 );
