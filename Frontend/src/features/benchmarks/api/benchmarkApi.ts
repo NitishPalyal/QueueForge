@@ -2,6 +2,12 @@ import { apiClient } from '../../../shared/lib/axios';
 import type { APIResponse, BatchBenchmarkResult, JobBenchmarkResult } from '../../../shared/types/api';
 
 export const benchmarkApi = {
+  getLatestResults: async (): Promise<(JobBenchmarkResult | BatchBenchmarkResult)[]> => {
+    const response = await apiClient.get<APIResponse<(JobBenchmarkResult | BatchBenchmarkResult)[]>>(
+      '/api/benchmark/results'
+    );
+    return response.data.data ?? [];
+  },
   // Run single job load test benchmark
   runJobBenchmark: async (jobType: 'email' | 'ai' | 'image'): Promise<JobBenchmarkResult> => {
     const response = await apiClient.post<APIResponse<JobBenchmarkResult>>(

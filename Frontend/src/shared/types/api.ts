@@ -111,7 +111,10 @@ export interface BatchDetailData {
 
 // Benchmark Types
 export interface JobBenchmarkResult {
+  runId: string;
   jobType: "email" | "ai" | "image";
+  status?: "running" | "completed" | "failed";
+  error?: string | null;
   requestsSent: number;
   accepted: number;
   rejected: number;
@@ -125,7 +128,11 @@ export interface JobBenchmarkResult {
 }
 
 export interface BatchBenchmarkResult {
-  stepTypes: ("image" | "mail" | "ai")[];
+  runId: string;
+  jobType?: "batch";
+  status?: "running" | "completed" | "failed";
+  error?: string | null;
+  stepTypes?: ("image" | "mail" | "ai")[];
   requestsSent: number;
   accepted: number;
   rejected: number;

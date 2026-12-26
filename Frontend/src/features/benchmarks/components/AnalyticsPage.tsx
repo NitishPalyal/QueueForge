@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -9,24 +9,44 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { Play, Info, Loader2, BarChart2, Zap } from 'lucide-react';
+import { Play, Info, Loader2, BarChart2, Zap, AlertTriangle } from 'lucide-react';
 import { Button } from '../../../shared/components/Button';
 import { BenchmarkStatBoxes } from './BenchmarkStatBoxes';
-import { useJobBenchmark, useBatchBenchmark } from '../hooks/useBenchmarks';
+import { useJobBenchmark, useBatchBenchmark, useBenchmarkResults } from '../hooks/useBenchmarks';
 import type { BatchBenchmarkResult, JobBenchmarkResult } from '../../../shared/types/api';
 import styles from './AnalyticsPage.module.css';
 
 export const AnalyticsPage: React.FC = () => {
   const [activeResult, setActiveResult] = useState<JobBenchmarkResult | BatchBenchmarkResult | null>(null);
-  const [latencyData, setLatencyData] = useState<any[]>([
-    { name: 'Email Queue', p50: 120, p95: 280, p99: 450 },
-    { name: 'AI LLM Queue', p50: 350, p95: 890, p99: 1420 },
-    { name: 'Image Processing', p50: 210, p95: 540, p99: 880 },
-    { name: 'Batch Flow Chain', p50: 480, p95: 1100, p99: 1850 },
-  ]);
 
   const jobBenchmarkMutation = useJobBenchmark();
   const batchBenchmarkMutation = useBatchBenchmark();
+  const benchmarkResultsQuery = useBenchmarkResults();
+  const savedResults = benchmarkResultsQuery.data ?? [];
+
+  useEffect(() => {
+    if (!activeResult && savedResults.length > 0) {
+      setActiveResult(savedResults[0] ?? null);
+    }
+  }, [activeResult, savedResults]);
+
+  const latencyData = [
+    { name: 'Email Queue', jobType: 'email' },
+    { name: 'AI LLM Queue', jobType: 'ai' },
+    { name: 'Image Processing', jobType: 'image' },
+    { name: 'Batch Flow Chain', jobType: 'batch' },
+  ].map((item) => {
+    const saved = savedResults.find((result) =>
+      'jobType' in result ? result.jobType === item.jobType : item.jobType === 'batch'
+    );
+    const completed = saved?.status === 'completed';
+    return {
+      name: item.name,
+      p50: completed ? saved?.p50Ms ?? null : null,
+      p95: completed ? saved?.p95Ms ?? null : null,
+      p99: completed ? saved?.p99Ms ?? null : null,
+    };
+  });
 
   const isRunning = jobBenchmarkMutation.isPending || batchBenchmarkMutation.isPending;
 
@@ -34,32 +54,18 @@ export const AnalyticsPage: React.FC = () => {
     try {
       const res = await jobBenchmarkMutation.mutateAsync(type);
       setActiveResult(res);
-      if (res.p50Ms !== null) {
-        setLatencyData((prev) =>
-          prev.map((item) =>
-            item.name.toLowerCase().includes(type)
-              ? { ...item, p50: res.p50Ms, p95: res.p95Ms, p99: res.p99Ms }
-              : item
-          )
-        );
-      }
-    } catch {}
+    } catch {
+      setActiveResult(null);
+    }
   };
 
   const runBatchTest = async () => {
     try {
       const res = await batchBenchmarkMutation.mutateAsync();
       setActiveResult(res);
-      if (res.p50Ms !== null) {
-        setLatencyData((prev) =>
-          prev.map((item) =>
-            item.name.includes('Batch')
-              ? { ...item, p50: res.p50Ms, p95: res.p95Ms, p99: res.p99Ms }
-              : item
-          )
-        );
-      }
-    } catch {}
+    } catch {
+      setActiveResult(null);
+    }
   };
 
   return (
@@ -78,6 +84,13 @@ export const AnalyticsPage: React.FC = () => {
           <strong>Note:</strong> Benchmark simulations run real jobs synchronously against background workers. Tests can take several seconds to execute and reconcile.
         </span>
       </div>
+
+      {benchmarkResultsQuery.isError && (
+        <div className={styles.noticeBanner}>
+          <AlertTriangle size={20} style={{ color: 'var(--status-failed-text)', flexShrink: 0 }} />
+          <span>Saved benchmark results could not be loaded. Please try again.</span>
+        </div>
+      )}
 
       {/* Controls Grid */}
       <div className={styles.controlsGrid}>

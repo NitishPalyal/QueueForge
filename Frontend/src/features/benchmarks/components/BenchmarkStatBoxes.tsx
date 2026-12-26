@@ -10,7 +10,16 @@ interface BenchmarkStatBoxesProps {
 export const BenchmarkStatBoxes: React.FC<BenchmarkStatBoxesProps> = ({ result }) => {
   const ratePerSec = result?.ratePerSec ?? '—';
   const p99Ms = result?.p99Ms !== undefined && result?.p99Ms !== null ? `${result.p99Ms} ms` : '—';
-  const dbMatch = result ? (result.matches ? 'Reconciled' : 'Mismatch') : '—';
+  const dbMatch =
+    result?.status === 'running'
+      ? 'Running'
+      : result?.status === 'failed'
+        ? 'Failed'
+        : result
+          ? result.matches
+            ? 'Reconciled'
+            : 'Mismatch'
+          : '—';
   const ratio = result ? `${result.accepted} / ${result.rejected}` : '—';
 
   return (
