@@ -15,7 +15,7 @@ import {
 import { WorkerSchema } from "../../shared/zod.schema.ts";
 import path from "node:path";
 
-const imageConcurrency = Math.max(1, os.cpus().length - 1);
+const imageConcurrency = 2;
 
 console.log("[IMAGE WORKER CONFIG]", {
   cpuCount: os.cpus().length,
