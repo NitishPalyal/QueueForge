@@ -1,6 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { queryClient } from "./queryClient";
 import type {
+  BatchDetailData,
   JobStatus,
   PaginatedBatchesData,
   PaginatedJobsData,
@@ -44,6 +45,24 @@ export const getSocket = (): Socket => {
             };
           },
         );
+      }
+
+      if (event.batchId && event.jobId && nextStatus) {
+        queryClient.setQueryData<BatchDetailData>(
+          ["batch", "detail", event.batchId],
+          (current) => {
+            if (!current) return current;
+            return {
+              ...current,
+              batchjobs: current.batchjobs.map((job) =>
+                job.id === event.jobId ? { ...job, status: nextStatus } : job,
+              ),
+            };
+          },
+        );
+        queryClient.invalidateQueries({
+          queryKey: ["batch", "detail", event.batchId],
+        });
       }
 
       if (event.batchId && nextStatus && event.status !== 2) {
