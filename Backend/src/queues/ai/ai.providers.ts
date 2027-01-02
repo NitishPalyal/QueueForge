@@ -43,11 +43,11 @@ export const providers: AiProvider[] = [
     models: [
       {
         name: "gemini-3.5-flash",
-        generate: geminiFlashLite,
+        generate: geminiFlash,
       },
       {
-        name: "gemini-3.1-flash",
-        generate: geminiFlash,
+        name: "gemini-3.1-flash-lite",
+        generate: geminiFlashLite,
       },
     ],
   },
